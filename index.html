@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Duelo de Dos — Multijugador en Tiempo Real</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Fraunces & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Firebase COMPAT v10.12.2 (Sin type="module" para máxima compatibilidad en Google Sites y móviles) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        skyice: '#F0F7FF',
+                        cloudblue: '#EBF3FE',
+                        mistlav: '#F6F4FF',
+                        panel: 'rgba(255, 255, 255, 0.88)',
+                        softborder: '#D6E6FA',
+                        inputbg: '#F5F9FF',
+                        inputborder: '#C9DEF7',
+                        focusring: '#8ABBF2',
+                        primary: '#5B9BD5',
+                        'primary-hover': '#4A89C7',
+                        'primary-soft': '#E7F2FC',
+                        lavender: '#B8A9E8',
+                        'lavender-soft': '#E8E2FA',
+                        'lavender-ink': '#5A4A94',
+                        mint: '#8AD8C0',
+                        'mint-soft': '#E0F7F0',
+                        'mint-ink': '#266E59',
+                        blush: '#F4A7B9',
+                        'blush-soft': '#FCE8EE',
+                        'blush-ink': '#9A4359',
+                        slateink: '#2C3E55',
+                        mutedink: '#5D7491',
+                    },
+                    fontFamily: {
+                        display: ['Fraunces', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        softblue: '0 10px 30px -8px rgba(91, 155, 213, 0.18), 0 4px 12px -4px rgba(184, 169, 232, 0.14)',
+                        btnblue: '0 6px 18px -4px rgba(91, 155, 213, 0.42)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: linear-gradient(155deg, #F0F7FF 0%, #EBF3FE 50%, #F6F4FF 100%);
+            background-attachment: fixed;
+            color: #2C3E55;
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        /* Detalles difusos de fondo tipo nubes pastel */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background-image:
+                radial-gradient(circle at 12% 14%, rgba(184, 169, 232, 0.22) 0%, transparent 40%),
+                radial-gradient(circle at 88% 18%, rgba(138, 216, 192, 0.20) 0%, transparent 38%),
+                radial-gradient(circle at 82% 84%, rgba(244, 167, 185, 0.20) 0%, transparent 42%),
+                radial-gradient(circle at 16% 86%, rgba(107, 164, 232, 0.20) 0%, transparent 40%);
+        }
+
+        /* Animación de entrada de pantallas */
+        .view-fade {
+            animation: viewIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes viewIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Animación de reacciones flotantes */
+        @keyframes floatUpEmoji {
+            0% {
+                opacity: 0;
+                transform: translateY(0) scale(0.6) rotate(0deg);
+            }
+            15% {
+                opacity: 1;
+                transform: translateY(-28px) scale(1.2) rotate(-8deg);
+            }
+            80% {
+                opacity: 0.92;
+                transform: translateY(-260px) scale(1.02) rotate(8deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-350px) scale(0.85) rotate(-4deg);
+            }
+        }
+        .floating-emoji {
+            position: fixed;
+            bottom: 86px;
+            font-size: 2.3rem;
+            pointer-events: none;
+            z-index: 60;
+            animation: floatUpEmoji 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            filter: drop-shadow(0 6px 12px rgba(91, 155, 213, 0.28));
+        }
+
+        /* Canvas táctil */
+        #draw-canvas {
+            touch-action: none;
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #FFFFFF;
+            border-radius: 0.9rem;
+        }
+
+        /* Confeti */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 70;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-3 sm:p-5 pb-24">
+
+    <!-- Banner visible de errores (Evita pantalla en blanco silenciosa) -->
+    <div id="error-banner" class="hidden fixed top-2 left-2 right-2 z-[100] max-w-[460px] mx-auto bg-blush-soft border border-blush text-blush-ink rounded-2xl p-3 shadow-softblue text-xs">
+        <div class="flex items-start justify-between gap-2">
+            <div>
+                <p class="font-bold text-blush-ink mb-0.5">Aviso de sistema:</p>
+                <p id="error-banner-text" class="break-words opacity-95"></p>
+            </div>
+            <button onclick="document.getElementById('error-banner').classList.add('hidden')" class="text-blush-ink font-bold text-base leading-none px-1">&times;</button>
+        </div>
+    </div>
+
+    <!-- Canvas global para confeti -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Contenedor principal mobile-first -->
+    <div class="w-full max-w-[440px] mx-auto relative z-10">
+
+        <!-- ==================== HEADER FIJO ==================== -->
+        <header class="sticky top-0 z-30 bg-white/75 backdrop-blur-md -mx-3 px-3 py-2.5 mb-3 rounded-b-2xl border-b border-softborder/80 flex items-center justify-between gap-2 shadow-sm">
+            <div class="flex items-center gap-2 min-w-0">
+                <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-blush shrink-0 shadow-[0_0_8px_rgba(244,167,185,0.85)]" title="Estado de conexión"></span>
+                <div class="min-w-0">
+                    <h1 class="font-display text-lg sm:text-xl font-bold tracking-tight text-slateink leading-none flex items-center gap-1.5">
+                        Duelo de Dos
+                        <span class="w-2 h-2 rounded-full bg-primary inline-block"></span>
+                    </h1>
+                    <p id="header-room-badge" class="hidden text-[11px] font-semibold text-mutedink mt-0.5 truncate">
+                        Sala: <span id="header-room-code" class="text-primary tracking-[0.2em] font-extrabold uppercase">----</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btn-back-menu" onclick="goToRoomMenu()"
+                    class="hidden px-3 py-1.5 rounded-full bg-primary-soft border border-softborder text-xs font-bold text-slateink hover:bg-white active:scale-95 transition">
+                    Juegos
+                </button>
+                <button id="btn-sound" onclick="toggleSound()" title="Sonido"
+                    class="w-9 h-9 rounded-full bg-white border border-softborder flex items-center justify-center text-primary hover:bg-primary-soft active:scale-95 transition shadow-sm">
+                    <svg id="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    </svg>
+                    <svg id="icon-sound-off" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5D7491" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <line x1="23" y1="9" x2="17" y2="15"></line>
+                        <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Marcador en vivo (visible dentro de la sala) -->
+        <div id="live-scoreboard" class="hidden bg-panel backdrop-blur-md rounded-2xl border border-softborder shadow-softblue p-3 mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3 h-3 rounded-full bg-primary shrink-0 shadow-sm"></span>
+                <div class="min-w-0">
+                    <p id="sb-p1-name" class="text-[11px] font-bold text-mutedink uppercase truncate">Jugador 1</p>
+                    <p id="sb-p1-score" class="font-display text-xl font-bold text-primary leading-none">0</p>
+                </div>
+            </div>
+            <div class="text-[10px] font-extrabold tracking-widest text-lavender-ink bg-lavender-soft px-2.5 py-1 rounded-full border border-lavender/40">VS</div>
+            <div class="flex items-center justify-end gap-2 min-w-0 text-right">
+                <div class="min-w-0">
+                    <p id="sb-p2-name" class="text-[11px] font-bold text-mutedink uppercase truncate">Esperando...</p>
+                    <p id="sb-p2-score" class="font-display text-xl font-bold text-lavender-ink leading-none">0</p>
+                </div>
+                <span class="w-3 h-3 rounded-full bg-lavender shrink-0 shadow-sm"></span>
+            </div>
+        </div>
+
+        <!-- ==================== VISTA 1: ENTRADA (CREAR / UNIRSE) ==================== -->
+        <section id="view-entry" class="view-fade bg-panel backdrop-blur-md rounded-[28px] border border-softborder shadow-softblue p-6">
+            <div class="text-center mb-5">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-primary-soft to-lavender-soft border border-softborder flex items-center justify-center text-3xl mb-3 shadow-sm">
+                    ☁️
+                </div>
+                <h2 class="font-display text-2xl font-bold text-slateink">Jueguen en tiempo real</h2>
+                <p class="text-xs text-mutedink mt-1">Sin registro ni contraseñas. Solo tu nombre y un código.</p>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slateink mb-1.5">Tu nombre</label>
+                    <input id="input-player-name" type="text" maxlength="16" placeholder="Ej. Camila o Mateo"
+                        class="w-full px-4 py-3 rounded-2xl bg-inputbg border border-inputborder focus:outline-none focus:ring-2 focus:ring-focusring focus:border-primary text-sm font-semibold text-slateink placeholder:text-mutedink/60 transition">
+                </div>
+
+                <button onclick="createRoom()" id="btn-create-room"
+                    class="w-full py-3.5 px-5 rounded-2xl bg-primary hover:bg-primary-hover active:scale-[0.98] text-white font-extrabold text-sm shadow-btnblue transition">
+                    Crear Sala nueva
+                </button>
+
+                <div class="relative flex items-center py-1">
+                    <div class="flex-grow border-t border-softborder"></div>
+                    <span class="shrink-0 mx-3 text-[10px] font-bold text-mutedink uppercase tracking-wider">o únete con código</span>
+                    <div class="flex-grow border-t border-softborder"></div>
+                </div>
+
+                <div class="flex gap-2">
+                    <input id="input-room-code" type="text" maxlength="4" placeholder="ABCD"
+                        class="flex-1 px-4 py-3 rounded-2xl bg-inputbg border border-inputborder focus:outline-none focus:ring-2 focus:ring-focusring focus:border-lavender text-center font-extrabold tracking-[0.28em] uppercase text-sm text-slateink placeholder:text-mutedink/50 transition">
+                    <button onclick="joinRoom()" id="btn-join-room"
+                        class="px-5 py-3 rounded-2xl bg-lavender-soft hover:bg-lavender/40 active:scale-[0.98] text-lavender-ink border border-lavender/60 font-extrabold text-sm shadow-sm transition">
+                        Unirse
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VISTA 2: LOBBY DE SALA ==================== -->
+        <section id="view-lobby" class="hidden view-fade bg-panel backdrop-blur-md rounded-[28px] border border-softborder shadow-softblue p-6 text-center">
+            <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-mutedink mb-1">Código de tu sala</p>
+            <div class="flex items-center justify-center gap-2 mb-4">
+                <span id="lobby-code-display" class="font-display text-4xl font-bold tracking-[0.22em] text-primary">----</span>
+            </div>
+
+            <div class="flex gap-2 justify-center mb-6">
+                <button onclick="copyRoomCode()" class="px-4 py-2 rounded-xl bg-inputbg hover:bg-primary-soft border border-inputborder text-xs font-bold text-slateink active:scale-95 transition">
+                    Copiar código
+                </button>
+                <button onclick="copyRoomLink()" class="px-4 py-2 rounded-xl bg-inputbg hover:bg-primary-soft border border-inputborder text-xs font-bold text-slateink active:scale-95 transition">
+                    Copiar enlace
+                </button>
+            </div>
+
+            <!-- Estado de jugadores -->
+            <div class="space-y-2.5 mb-6 text-left">
+                <div class="flex items-center justify-between p-3.5 rounded-2xl bg-inputbg border border-softborder">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-3 h-3 rounded-full bg-primary shrink-0"></span>
+                        <span id="lobby-p1-name" class="text-sm font-bold text-slateink truncate">Jugador 1</span>
+                    </div>
+                    <span class="text-[11px] font-bold text-mint-ink bg-mint-soft px-2.5 py-1 rounded-full shrink-0 border border-mint/50">Conectado</span>
+                </div>
+
+                <div class="flex items-center justify-between p-3.5 rounded-2xl bg-inputbg border border-softborder">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span id="lobby-p2-dot" class="w-3 h-3 rounded-full bg-softborder shrink-0"></span>
+                        <span id="lobby-p2-name" class="text-sm font-bold text-mutedink truncate">Esperando jugador 2...</span>
+                    </div>
+                    <span id="lobby-p2-status" class="text-[11px] font-bold text-mutedink bg-white px-2.5 py-1 rounded-full shrink-0 border border-softborder">En espera</span>
+                </div>
+            </div>
+
+            <button id="btn-start-room" onclick="enterGameMenu()" disabled
+                class="w-full py-3.5 px-5 rounded-2xl bg-primary-soft text-mutedink font-bold text-sm border border-softborder transition cursor-not-allowed">
+                Esperando a ambos jugadores...
+            </button>
+            <button onclick="enterGameMenu()" class="mt-3 text-xs font-semibold text-mutedink hover:text-primary underline underline-offset-4 transition">
+                Entrar al menú ahora
+            </button>
+        </section>
+
+        <!-- ==================== VISTA 3: MENÚ DE JUEGOS ==================== -->
+        <section id="view-menu" class="hidden view-fade space-y-3">
+            <div class="text-center mb-1">
+                <h2 class="font-display text-2xl font-bold text-slateink">Elijan un duelo</h2>
+                <p class="text-xs text-mutedink">Sincronizado en vivo en ambos celulares.</p>
+            </div>
+
+            <button onclick="selectGame('draw')" class="w-full text-left bg-panel backdrop-blur-md hover:bg-white active:scale-[0.98] border border-softborder rounded-[24px] p-4 shadow-softblue flex items-center gap-4 transition">
+                <div class="w-12 h-12 rounded-2xl bg-primary-soft text-primary flex items-center justify-center text-2xl shrink-0 border border-softborder">🎨</div>
+                <div class="flex-1 min-w-0">
+                    <h3 class="font-bold text-base text-slateink">Pizarra Adictiva</h3>
+                    <p class="text-xs text-mutedink leading-snug">Dibuja con el dedo en tiempo real mientras el otro adivina.</p>
+                </div>
+                <span class="text-primary font-bold text-lg">→</span>
+            </button>
+
+            <button onclick="selectGame('test')" class="w-full text-left bg-panel backdrop-blur-md hover:bg-white active:scale-[0.98] border border-softborder rounded-[24px] p-4 shadow-softblue flex items-center gap-4 transition">
+                <div class="w-12 h-12 rounded-2xl bg-lavender-soft text-lavender-ink flex items-center justify-center text-2xl shrink-0 border border-lavender/40">💞</div>
+                <div class="flex-1 min-w-0">
+                    <h3 class="font-bold text-base text-slateink">Test de Dos</h3>
+                    <p class="text-xs text-mutedink leading-snug">¿Qué tanto nos conocemos? Adivina al otro o jueguen por categorías.</p>
+                </div>
+                <span class="text-lavender-ink font-bold text-lg">→</span>
+            </button>
+
+            <button onclick="selectGame('sync')" class="w-full text-left bg-panel backdrop-blur-md hover:bg-white active:scale-[0.98] border border-softborder rounded-[24px] p-4 shadow-softblue flex items-center gap-4 transition">
+                <div class="w-12 h-12 rounded-2xl bg-mint-soft text-mint-ink flex items-center justify-center text-2xl shrink-0 border border-mint/50">🧠</div>
+                <div class="flex-1 min-w-0">
+                    <h3 class="font-bold text-base text-slateink">Sincronía Mental</h3>
+                    <p class="text-xs text-mutedink leading-snug">Escriban o elijan en secreto y revelen si piensan igual.</p>
+                </div>
+                <span class="text-mint-ink font-bold text-lg">→</span>
+            </button>
+        </section>
+
+        <!-- ==================== JUEGO 1: PIZARRA ADICTIVA ==================== -->
+        <section id="view-game-draw" class="hidden view-fade bg-panel backdrop-blur-md rounded-[26px] border border-softborder shadow-softblue p-4">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="min-w-0">
+                    <span id="draw-role-badge" class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-primary-soft text-primary border border-softborder">
+                        Tu turno de dibujar
+                    </span>
+                    <p id="draw-word-display" class="font-display text-lg font-bold text-slateink mt-1 truncate">Cargando...</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="changeDrawWord()" id="btn-new-word"
+                        class="px-2.5 py-1.5 rounded-xl bg-mint-soft border border-mint/60 text-[11px] font-bold text-mint-ink active:scale-95 transition">
+                        Otra
+                    </button>
+                    <button onclick="clearDrawingBoard()" id="btn-clear-board"
+                        class="px-2.5 py-1.5 rounded-xl bg-blush-soft border border-blush/60 text-[11px] font-bold text-blush-ink active:scale-95 transition">
+                        Borrar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Canvas táctil -->
+            <div class="w-full aspect-[4/3] rounded-2xl border-2 border-softborder overflow-hidden bg-white shadow-inner mb-3 relative">
+                <canvas id="draw-canvas"></canvas>
+            </div>
+
+            <!-- Herramientas pastel para el dibujante -->
+            <div id="draw-tools" class="flex flex-wrap items-center justify-between gap-2 bg-inputbg rounded-2xl p-2.5 border border-softborder">
+                <div class="flex items-center gap-1.5">
+                    <button onclick="setBrushColor('#3B5270')" title="Azul marino suave" class="w-7 h-7 rounded-full bg-[#3B5270] ring-2 ring-offset-2 ring-offset-inputbg ring-primary color-swatch shadow-sm" data-color="#3B5270"></button>
+                    <button onclick="setBrushColor('#5B9BD5')" title="Azul cielo" class="w-7 h-7 rounded-full bg-[#5B9BD5] color-swatch shadow-sm" data-color="#5B9BD5"></button>
+                    <button onclick="setBrushColor('#B8A9E8')" title="Lavanda" class="w-7 h-7 rounded-full bg-[#B8A9E8] color-swatch shadow-sm" data-color="#B8A9E8"></button>
+                    <button onclick="setBrushColor('#F4A7B9')" title="Rosa pastel" class="w-7 h-7 rounded-full bg-[#F4A7B9] color-swatch shadow-sm" data-color="#F4A7B9"></button>
+                    <button onclick="setBrushColor('#8AD8C0')" title="Menta" class="w-7 h-7 rounded-full bg-[#8AD8C0] color-swatch shadow-sm" data-color="#8AD8C0"></button>
+                    <button onclick="setBrushColor('#F7C59F')" title="Durazno" class="w-7 h-7 rounded-full bg-[#F7C59F] color-swatch shadow-sm" data-color="#F7C59F"></button>
+                    <button onclick="setBrushColor('#FFFFFF')" title="Borrador" class="w-7 h-7 rounded-full bg-white border border-inputborder color-swatch shadow-sm flex items-center justify-center text-[10px] text-mutedink" data-color="#FFFFFF">⌫</button>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button onclick="setBrushSize(3)" class="px-2 py-1 rounded-lg bg-white border border-softborder text-[10px] font-bold text-slateink hover:bg-primary-soft">Fino</button>
+                    <button onclick="setBrushSize(7)" class="px-2 py-1 rounded-lg bg-white border border-softborder text-[10px] font-bold text-slateink hover:bg-primary-soft">Medio</button>
+                    <button onclick="setBrushSize(14)" class="px-2 py-1 rounded-lg bg-white border border-softborder text-[10px] font-bold text-slateink hover:bg-primary-soft">Grueso</button>
+                </div>
+            </div>
+
+            <!-- Barra de respuesta para quien adivina -->
+            <form id="guess-form" onsubmit="submitGuess(event)" class="hidden flex gap-2 mt-2">
+                <input id="input-guess" type="text" placeholder="Escribe lo que ves..." autocomplete="off"
+                    class="flex-1 px-3.5 py-2.5 rounded-xl bg-inputbg border border-inputborder focus:outline-none focus:ring-2 focus:ring-focusring text-sm font-medium text-slateink placeholder:text-mutedink/60">
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-mint-soft hover:bg-mint/60 border border-mint text-mint-ink font-extrabold text-sm active:scale-95 transition">
+                    Probar
+                </button>
+            </form>
+
+            <p id="draw-feedback" class="text-xs font-semibold text-center text-mutedink mt-2 min-h-[18px]"></p>
+        </section>
+
+        <!-- ==================== JUEGO 2: TEST DE DOS ==================== -->
+        <section id="view-game-test" class="hidden view-fade bg-panel backdrop-blur-md rounded-[26px] border border-softborder shadow-softblue p-5">
+            <!-- Sub-vista A: Configuración -->
+            <div id="test-setup-panel">
+                <div class="text-center mb-4">
+                    <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-lavender-soft text-lavender-ink border border-lavender/40 mb-2">
+                        ¿Qué tanto nos conocemos?
+                    </span>
+                    <h3 class="font-display text-2xl font-bold text-slateink">Test de Dos</h3>
+                    <p class="text-xs text-mutedink mt-1">Elijan el modo y la categoría para empezar.</p>
+                </div>
+
+                <!-- Sub-modos -->
+                <div class="mb-4">
+                    <p class="text-[11px] font-bold text-mutedink uppercase tracking-wider mb-2">Sub-modo</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setTestMode('guess')" id="btn-test-mode-guess"
+                            class="p-3 rounded-2xl border-2 border-primary bg-primary-soft text-left transition active:scale-[0.98]">
+                            <p class="text-xs font-extrabold text-primary">🎯 Adivina al otro</p>
+                            <p class="text-[10px] text-mutedink mt-0.5 leading-tight">Uno responde su verdad y el otro adivina.</p>
+                        </button>
+                        <button onclick="setTestMode('quick')" id="btn-test-mode-quick"
+                            class="p-3 rounded-2xl border border-softborder bg-inputbg text-left transition active:scale-[0.98]">
+                            <p class="text-xs font-extrabold text-slateink">⚡ Verdad Rápida</p>
+                            <p class="text-[10px] text-mutedink mt-0.5 leading-tight">Ambos responden y comparan gustos.</p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Categorías -->
+                <div class="mb-4">
+                    <p class="text-[11px] font-bold text-mutedink uppercase tracking-wider mb-2">Categoría</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setTestCategory('all')" data-cat="all" class="test-cat-btn px-3 py-2 rounded-xl border border-mint bg-mint-soft text-mint-ink text-xs font-bold transition">✨ Mezclado</button>
+                        <button onclick="setTestCategory('dia')" data-cat="dia" class="test-cat-btn px-3 py-2 rounded-xl border border-softborder bg-inputbg text-slateink text-xs font-bold transition">☕ Día a día</button>
+                        <button onclick="setTestCategory('planes')" data-cat="planes" class="test-cat-btn px-3 py-2 rounded-xl border border-softborder bg-inputbg text-slateink text-xs font-bold transition">🗺️ Aventuras y Planes</button>
+                        <button onclick="setTestCategory('gustos')" data-cat="gustos" class="test-cat-btn px-3 py-2 rounded-xl border border-softborder bg-inputbg text-slateink text-xs font-bold transition">🎧 Curiosidades y Gustos</button>
+                        <button onclick="setTestCategory('profundo')" data-cat="profundo" class="test-cat-btn col-span-2 px-3 py-2 rounded-xl border border-softborder bg-inputbg text-slateink text-xs font-bold transition">💭 Modo Profundo</button>
+                    </div>
+                </div>
+
+                <!-- Rondas -->
+                <div class="flex items-center justify-between bg-inputbg rounded-2xl p-2.5 border border-softborder mb-4">
+                    <span class="text-xs font-bold text-slateink pl-1">Preguntas por ronda:</span>
+                    <div class="flex gap-1.5">
+                        <button onclick="setTestRounds(5)" id="btn-rounds-5" class="px-3 py-1 rounded-xl bg-primary text-white text-xs font-extrabold">5</button>
+                        <button onclick="setTestRounds(7)" id="btn-rounds-7" class="px-3 py-1 rounded-xl bg-white border border-softborder text-slateink text-xs font-bold">7</button>
+                    </div>
+                </div>
+
+                <button onclick="startTestSession()"
+                    class="w-full py-3.5 rounded-2xl bg-primary hover:bg-primary-hover text-white font-extrabold text-sm shadow-btnblue active:scale-[0.98] transition">
+                    ¡Empezar Test de Dos!
+                </button>
+            </div>
+
+            <!-- Sub-vista B: Ronda activa -->
+            <div id="test-play-panel" class="hidden">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span id="test-cat-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-lavender-soft text-lavender-ink border border-lavender/40">Día a día</span>
+                    <span id="test-progress-text" class="text-xs font-extrabold text-mutedink tabular-nums">1 / 5</span>
+                </div>
+
+                <div class="w-full h-2 rounded-full bg-inputbg border border-softborder overflow-hidden mb-3">
+                    <div id="test-progress-bar" class="h-full bg-gradient-to-r from-primary to-lavender transition-all duration-300" style="width: 20%"></div>
+                </div>
+
+                <div id="test-role-banner" class="text-[11px] font-bold text-center py-2 px-3 rounded-xl bg-primary-soft text-primary mb-3">
+                    Turno: Responde tu verdad
+                </div>
+
+                <h3 id="test-question-text" class="font-display text-lg font-bold text-slateink leading-snug mb-4">Cargando pregunta...</h3>
+
+                <div id="test-options" class="space-y-2 mb-3"></div>
+
+                <p id="test-wait-msg" class="text-xs font-semibold text-center text-mutedink min-h-[18px] mb-2"></p>
+
+                <!-- Revelación simultánea -->
+                <div id="test-reveal-card" class="hidden rounded-2xl bg-inputbg border border-softborder p-3.5 mb-3 space-y-2.5">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="p-2.5 rounded-xl bg-white border border-primary/40 text-center shadow-sm">
+                            <p id="test-rev-p1-label" class="text-[10px] font-extrabold uppercase text-primary truncate">J1</p>
+                            <p id="test-rev-p1-ans" class="text-xs font-bold text-slateink mt-1 leading-tight">-</p>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-white border border-lavender/60 text-center shadow-sm">
+                            <p id="test-rev-p2-label" class="text-[10px] font-extrabold uppercase text-lavender-ink truncate">J2</p>
+                            <p id="test-rev-p2-ans" class="text-xs font-bold text-slateink mt-1 leading-tight">-</p>
+                        </div>
+                    </div>
+                    <p id="test-rev-verdict" class="text-xs font-extrabold text-center"></p>
+                    <button onclick="nextTestRound()" id="btn-test-next" class="w-full py-3 rounded-xl bg-primary hover:bg-primary-hover text-white font-extrabold text-sm shadow-btnblue active:scale-95 transition">
+                        Siguiente pregunta →
+                    </button>
+                </div>
+
+                <button onclick="openCustomQuestionModal()"
+                    class="w-full mt-1 py-2.5 rounded-xl border border-dashed border-lavender bg-lavender-soft/70 text-lavender-ink text-xs font-bold hover:bg-lavender-soft active:scale-[0.98] transition">
+                    + Crear nuestra pregunta
+                </button>
+            </div>
+
+            <!-- Sub-vista C: Resumen final -->
+            <div id="test-summary-panel" class="hidden text-center">
+                <div class="text-4xl mb-2">💞</div>
+                <p class="text-[11px] font-extrabold uppercase tracking-widest text-mutedink">Resumen de la ronda</p>
+                <h3 id="test-compat-title" class="font-display text-3xl font-bold text-primary mt-1 mb-1">¡0% conectados!</h3>
+                <p id="test-compat-sub" class="text-xs text-mutedink mb-4">Esto fue lo que descubrieron del otro:</p>
+
+                <div id="test-summary-list" class="space-y-2 text-left max-h-[240px] overflow-y-auto pr-1 mb-4"></div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="openTestSetup()" class="py-3 rounded-2xl bg-primary hover:bg-primary-hover text-white font-extrabold text-sm shadow-btnblue active:scale-95 transition">
+                        Revancha
+                    </button>
+                    <button onclick="goToRoomMenu()" class="py-3 rounded-2xl bg-inputbg border border-softborder text-slateink font-bold text-sm active:scale-95 transition">
+                        Volver al menú
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Modal: + Crear nuestra pregunta -->
+        <div id="modal-custom-q" class="hidden fixed inset-0 z-50 bg-slateink/35 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white rounded-[26px] border border-softborder shadow-softblue w-full max-w-[400px] p-5 max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-display text-lg font-bold text-slateink">Crear nuestra pregunta</h3>
+                    <button onclick="closeCustomQuestionModal()" class="text-mutedink text-xl leading-none px-1">&times;</button>
+                </div>
+                <p class="text-[11px] text-mutedink mb-3">Se enviará al instante a la partida para que el otro la adivine.</p>
+                <form onsubmit="submitCustomQuestion(event)" class="space-y-2.5">
+                    <input id="cq-text" type="text" required maxlength="100" placeholder="Ej. ¿Cuál es mi snack favorito de madrugada?"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-inputbg border border-inputborder text-xs font-semibold text-slateink focus:outline-none focus:ring-2 focus:ring-focusring">
+                    <div class="grid grid-cols-1 gap-2">
+                        <input id="cq-opt-0" type="text" required maxlength="40" placeholder="Opción 1"
+                            class="w-full px-3 py-2 rounded-xl bg-inputbg border border-inputborder text-xs text-slateink focus:outline-none focus:ring-2 focus:ring-focusring">
+                        <input id="cq-opt-1" type="text" required maxlength="40" placeholder="Opción 2"
+                            class="w-full px-3 py-2 rounded-xl bg-inputbg border border-inputborder text-xs text-slateink focus:outline-none focus:ring-2 focus:ring-focusring">
+                        <input id="cq-opt-2" type="text" required maxlength="40" placeholder="Opción 3"
+                            class="w-full px-3 py-2 rounded-xl bg-inputbg border border-inputborder text-xs text-slateink focus:outline-none focus:ring-2 focus:ring-focusring">
+                        <input id="cq-opt-3" type="text" required maxlength="40" placeholder="Opción 4"
+                            class="w-full px-3 py-2 rounded-xl bg-inputbg border border-inputborder text-xs text-slateink focus:outline-none focus:ring-2 focus:ring-focusring">
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-mint-soft hover:bg-mint/60 border border-mint text-mint-ink font-extrabold text-xs shadow-sm active:scale-95 transition">
+                        Enviar a la partida en vivo
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== JUEGO 3: SINCRONÍA MENTAL ==================== -->
+        <section id="view-game-sync" class="hidden view-fade bg-panel backdrop-blur-md rounded-[26px] border border-softborder shadow-softblue p-5 text-center">
+            <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-mint-soft text-mint-ink border border-mint/50 mb-3">
+                Sincronía Mental
+            </span>
+            <h3 id="sync-question" class="font-display text-xl font-bold text-slateink leading-snug mb-4">Cargando...</h3>
+
+            <!-- Selector modo: Escribir palabra o Elegir opción -->
+            <div class="flex justify-center gap-1.5 mb-4">
+                <button onclick="setSyncInputMode('options')" id="sync-tab-opts" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-primary text-white transition">Opciones</button>
+                <button onclick="setSyncInputMode('text')" id="sync-tab-text" class="px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-inputbg text-mutedink border border-softborder transition">Escribir palabra</button>
+            </div>
+
+            <!-- Opciones secretas -->
+            <div id="sync-options" class="grid grid-cols-1 gap-2.5 mb-3"></div>
+
+            <!-- Palabra libre secreta -->
+            <form id="sync-text-form" onsubmit="submitSyncText(event)" class="hidden flex gap-2 mb-3">
+                <input id="sync-text-input" type="text" maxlength="24" placeholder="Escribe una palabra..." autocomplete="off"
+                    class="flex-1 px-3.5 py-2.5 rounded-xl bg-inputbg border border-inputborder focus:outline-none focus:ring-2 focus:ring-focusring text-sm font-semibold text-slateink placeholder:text-mutedink/60">
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-extrabold text-sm active:scale-95 transition">
+                    Enviar
+                </button>
+            </form>
+
+            <p id="sync-status" class="text-xs font-semibold text-mutedink min-h-[20px]"></p>
+
+            <!-- Revelación simultánea -->
+            <div id="sync-reveal-box" class="hidden mt-3 space-y-3">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="p-3 rounded-2xl bg-white border border-primary/40 shadow-sm">
+                        <p id="sync-r-p1-name" class="text-[10px] font-bold uppercase text-primary truncate">J1</p>
+                        <p id="sync-r-p1-ans" class="text-sm font-bold text-slateink mt-1 break-words">-</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-white border border-lavender/60 shadow-sm">
+                        <p id="sync-r-p2-name" class="text-[10px] font-bold uppercase text-lavender-ink truncate">J2</p>
+                        <p id="sync-r-p2-ans" class="text-sm font-bold text-slateink mt-1 break-words">-</p>
+                    </div>
+                </div>
+                <p id="sync-match-banner" class="text-sm font-extrabold"></p>
+                <button onclick="nextSyncRound()" class="w-full py-3 rounded-2xl bg-primary hover:bg-primary-hover text-white font-extrabold text-sm shadow-btnblue active:scale-95 transition">
+                    Siguiente tema →
+                </button>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Barra flotante de reacciones rápidas en tiempo real -->
+    <div id="reactions-bar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 bg-white/90 backdrop-blur-md border border-softborder shadow-softblue rounded-full px-3 py-1.5 flex items-center gap-1.5">
+        <button onclick="sendReaction('❤️')" class="text-2xl p-1.5 hover:scale-125 active:scale-90 transition rounded-full hover:bg-blush-soft">❤️</button>
+        <button onclick="sendReaction('😂')" class="text-2xl p-1.5 hover:scale-125 active:scale-90 transition rounded-full hover:bg-primary-soft">😂</button>
+        <button onclick="sendReaction('🔥')" class="text-2xl p-1.5 hover:scale-125 active:scale-90 transition rounded-full hover:bg-lavender-soft">🔥</button>
+        <button onclick="sendReaction('👏')" class="text-2xl p-1.5 hover:scale-125 active:scale-90 transition rounded-full hover:bg-mint-soft">👏</button>
+        <button onclick="sendReaction('😮')" class="text-2xl p-1.5 hover:scale-125 active:scale-90 transition rounded-full hover:bg-primary-soft">😮</button>
+    </div>
+
+    <!-- Toast de notificaciones -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] bg-slateink text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-softblue opacity-0 pointer-events-none transition-all duration-300 whitespace-nowrap"></div>
+
+    <!-- ==================== LÓGICA PRINCIPAL (FIREBASE COMPAT) ==================== -->
+    <script>
+        // ---- Captura global de errores para que NUNCA quede en blanco ----
+        function mostrarError(err) {
+            const msg = (err && err.message) ? err.message : String(err || 'Error desconocido');
+            console.error('[Duelo de Dos Error]:', err);
+            const banner = document.getElementById('error-banner');
+            const text = document.getElementById('error-banner-text');
+            if (banner && text) {
+                text.textContent = msg;
+                banner.classList.remove('hidden');
+            }
+        }
+        window.onerror = function(message, source, lineno) {
+            mostrarError(message + (lineno ? ' (línea ' + lineno + ')' : ''));
+            return false;
+        };
+        window.onunhandledrejection = function(event) {
+            mostrarError(event.reason || 'Error de conexión inesperado');
+        };
+
+        // ---- Configuración real de Firebase ----
+        const firebaseConfig = {
+            apiKey: "AIzaSyB6YjkjdyK7JkHYMPScZpcBWkTmh0_cZYA",
+            authDomain: "duelo-de-dos.firebaseapp.com",
+            databaseURL: "https://duelo-de-dos-default-rtdb.firebaseio.com/",
+            projectId: "duelo-de-dos",
+            storageBucket: "duelo-de-dos.firebasestorage.app",
+            messagingSenderId: "389330048226",
+            appId: "1:389330048226:web:555a4341bb9924e1b7fabb",
+            measurementId: "G-7VZ24CVDWF"
+        };
+
+        // ---- Bancos de contenido ----
+        const DRAW_WORDS = [
+            { word: 'Telescopio', cat: 'Ciencia ligera' },
+            { word: 'Atardecer', cat: 'Romance / Citas' },
+            { word: 'Croissant', cat: 'Comida' },
+            { word: 'Palomitas', cat: 'Cine' },
+            { word: 'Brújula', cat: 'Cultura general' },
+            { word: 'Café', cat: 'Cotidiano' },
+            { word: 'Volcán', cat: 'Ciencia ligera' },
+            { word: 'Girasol', cat: 'Romance / Citas' },
+            { word: 'Taco', cat: 'Comida' },
+            { word: 'Claqueta', cat: 'Cine' },
+            { word: 'Paraguas', cat: 'Cotidiano' },
+            { word: 'Saturno', cat: 'Ciencia ligera' },
+            { word: 'Helado', cat: 'Comida' },
+            { word: 'Guitarra', cat: 'Cultura general' }
+        ];
+
+        const TEST_BANK = [
+            // Día a día (6)
+            { cat: 'dia', catLabel: 'Día a día', q: '¿Cuál es su plan ideal un viernes por la noche?', opts: ['Película y manta', 'Salir a cenar', 'Dormir temprano', 'Videojuegos / charlar'] },
+            { cat: 'dia', catLabel: 'Día a día', q: '¿Cómo suele reaccionar cuando está estresado/a?', opts: ['Se queda en silencio', 'Necesita desahogarse', 'Come algo rico', 'Hace ejercicio o camina'] },
+            { cat: 'dia', catLabel: 'Día a día', q: '¿Qué es lo primero que hace al despertar?', opts: ['Revisar el celular', 'Posponer la alarma', 'Tomar agua o café', 'Seguir acostado/a'] },
+            { cat: 'dia', catLabel: 'Día a día', q: '¿Qué comida nunca podría rechazar?', opts: ['Pizza o hamburguesa', 'Tacos / comida callejera', 'Sushi o pasta', 'Un buen postre'] },
+            { cat: 'dia', catLabel: 'Día a día', q: '¿Cómo maneja el tema del orden?', opts: ['Todo en su lugar', 'Ordenado/a pero flexible', 'Desorden creativo', 'Limpia todo de golpe'] },
+            { cat: 'dia', catLabel: 'Día a día', q: '¿Qué bebida acompaña mejor una charla larga?', opts: ['Café caliente o helado', 'Té / infusión', 'Algo con gas', 'Un cóctel o vino'] },
+            // Aventuras y Planes (6)
+            { cat: 'planes', catLabel: 'Aventuras y Planes', q: 'Si pudieran escapar este fin de semana, ¿a dónde irían?', opts: ['Playa tranquila', 'Cabaña en la montaña', 'Ciudad cultural', 'Road trip improvisado'] },
+            { cat: 'planes', catLabel: 'Aventuras y Planes', q: '¿Qué cita le haría más ilusión ahora mismo?', opts: ['Picnic al atardecer', 'Cocinar juntos en casa', 'Cine y helado', 'Ir a un concierto'] },
+            { cat: 'planes', catLabel: 'Aventuras y Planes', q: 'Al viajar, ¿qué tipo de persona es?', opts: ['Itinerario detallado', 'Improvisación total', 'Mitad plan, mitad sorpresa', 'Solo busca buena comida'] },
+            { cat: 'planes', catLabel: 'Aventuras y Planes', q: '¿Qué plan al aire libre prefiere?', opts: ['Caminata por la playa', 'Subir un mirador', 'Paseo en bicicleta', 'Sentarse en un parque'] },
+            { cat: 'planes', catLabel: 'Aventuras y Planes', q: '¿Qué actividad divertida probaría por primera vez?', opts: ['Cerámica o pintura', 'Karaoke sin pena', 'Parapente o tirolesa', 'Clase de baile'] },
+            { cat: 'planes', catLabel: 'Aventuras y Planes', q: '¿Qué es clave para una salida perfecta?', opts: ['Buena conversación', 'Risas sin parar', 'Comida deliciosa', 'Música increíble'] },
+            // Curiosidades y Gustos (6)
+            { cat: 'gustos', catLabel: 'Curiosidades y Gustos', q: '¿Cuál es su género de película favorito?', opts: ['Comedia / romántica', 'Acción / aventura', 'Suspenso / misterio', 'Ciencia ficción / fantasía'] },
+            { cat: 'gustos', catLabel: 'Curiosidades y Gustos', q: '¿Qué música no puede faltar en el carro?', opts: ['Pop / hits actuales', 'Reggaetón / urbano', 'Rock / indie', 'Baladas para cantar'] },
+            { cat: 'gustos', catLabel: 'Curiosidades y Gustos', q: '¿Qué detalle considera una enorme "green flag"?', opts: ['Saber escuchar', 'Tener buen humor', 'Ser puntual y atento/a', 'Hablar con honestidad'] },
+            { cat: 'gustos', catLabel: 'Curiosidades y Gustos', q: '¿Qué "red flag" le hace perder el interés rápido?', opts: ['Falta de respeto', 'Indiferencia al hablar', 'Mentiras pequeñas', 'No aceptar errores'] },
+            { cat: 'gustos', catLabel: 'Curiosidades y Gustos', q: '¿Qué superpoder elegiría sin dudar?', opts: ['Teletransportación', 'Leer la mente', 'Detener el tiempo', 'Volar'] },
+            { cat: 'gustos', catLabel: 'Curiosidades y Gustos', q: '¿Qué clima disfruta más?', opts: ['Frío con abrigo', 'Calor de verano', 'Tarde fresca con viento', 'Lluvia suave en casa'] },
+            // Modo Profundo (6)
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Cuál es su principal lenguaje del amor?', opts: ['Palabras de afecto', 'Tiempo de calidad', 'Detalles y gestos', 'Abrazos y cercanía'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué valora más en una persona especial?', opts: ['Lealtad y confianza', 'Que me haga reír', 'Apoyo en días difíciles', 'Paz y complicidad'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: 'Después de un desacuerdo, ¿qué prefiere?', opts: ['Hablarlo en el momento', 'Dar unos minutos y hablar', 'Un gesto sincero primero', 'Abrazar y empezar de cero'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué pequeño gesto le cambia el ánimo al instante?', opts: ['Un mensaje inesperado', 'Un abrazo sincero', 'Que recuerden un detalle', 'Una broma interna'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué le gustaría que el otro entendiera mejor?', opts: ['Cómo expreso cariño', 'Cuando necesito espacio', 'Mis miedos o dudas', 'Lo mucho que me importa'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué recuerdo bonito le gustaría crear pronto?', opts: ['Un viaje especial', 'Una noche de confesiones', 'Celebrar un logro juntos', 'Un día entero sin celulares'] }
+        ];
+
+        const SYNC_BANK = [
+            { q: '¿Qué preferirían un domingo por la tarde?', opts: ['Película y manta', 'Café y caminata', 'Cocinar algo nuevo'] },
+            { q: 'Si ganan un viaje sorpresa mañana, ¿a dónde van?', opts: ['Playa tranquila', 'Ciudad histórica', 'Cabaña en la montaña'] },
+            { q: '¿Qué postre no puede faltar?', opts: ['Helado artesanal', 'Chocolate caliente', 'Pastel o cheesecake'] },
+            { q: 'Una palabra que describa su vibra hoy:', opts: ['Risas y juegos', 'Plática profunda', 'Aventura espontánea'] },
+            { q: 'Si fueran una bebida, ¿cuál elegirían?', opts: ['Café helado', 'Chocolate caliente', 'Limonada con menta'] }
+        ];
+
+        // ---- Estado global ----
+        let rtdb = null;
+        let currentRoomRef = null;
+        let currentReactionsRef = null;
+        let currentRoomCode = null;
+        let myRole = null; // 'p1' | 'p2'
+        let roomData = null;
+        let soundOn = true;
+        let audioCtx = null;
+        let lastReactionKey = null;
+
+        // ---- Inicializar Firebase Compat ----
+        function initFirebase() {
+            try {
+                if (typeof firebase === 'undefined') {
+                    throw new Error('No se pudo cargar Firebase. Verifica tu conexión a internet.');
+                }
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                rtdb = firebase.database();
+
+                // Monitor de estado de conexión en vivo (menta / rosa pastel)
+                rtdb.ref('.info/connected').on('value', function(snap) {
+                    const isOnline = snap.val() === true;
+                    const dot = document.getElementById('conn-dot');
+                    if (dot) {
+                        dot.className = isOnline
+                            ? 'w-2.5 h-2.5 rounded-full bg-mint shrink-0 shadow-[0_0_8px_rgba(138,216,192,0.9)]'
+                            : 'w-2.5 h-2.5 rounded-full bg-blush shrink-0 shadow-[0_0_8px_rgba(244,167,185,0.85)]';
+                        dot.title = isOnline ? 'Conectado en tiempo real' : 'Sin conexión';
+                    }
+                });
+
+                // Detectar código en URL (?sala=XXXX)
+                const params = new URLSearchParams(window.location.search);
+                const salaUrl = params.get('sala');
+                if (salaUrl) {
+                    document.getElementById('input-room-code').value = salaUrl.toUpperCase().slice(0, 4);
+                }
+            } catch (err) {
+                mostrarError(err);
+            }
+        }
+
+        // ---- Normalización segura de sala (evita pantallas en blanco) ----
+        function safeRoom(raw) {
+            const d = raw || {};
+            return {
+                code: d.code || currentRoomCode || '----',
+                view: d.view || 'lobby',
+                p1: Object.assign({ name: 'Jugador 1', score: 0 }, d.p1 || {}),
+                p2: d.p2 ? Object.assign({ name: 'Jugador 2', score: 0 }, d.p2) : null,
+                draw: Object.assign({
+                    drawer: 'p1',
+                    word: DRAW_WORDS[0].word,
+                    category: DRAW_WORDS[0].cat,
+                    strokes: '[]',
+                    feedback: ''
+                }, d.draw || {}),
+                test: Object.assign({
+                    phase: 'setup',
+                    mode: 'guess',
+                    category: 'all',
+                    totalRounds: 5,
+                    currentIndex: 0,
+                    subject: 'p1',
+                    queue: [],
+                    p1Answer: null,
+                    p2Answer: null,
+                    history: []
+                }, d.test || {}),
+                sync: Object.assign({
+                    index: 0,
+                    inputMode: 'options',
+                    p1Answer: null,
+                    p2Answer: null
+                }, d.sync || {})
+            };
+        }
+
+        // ---- Audio y UI helpers ----
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('opacity-0');
+            t.classList.add('opacity-100');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(function() {
+                t.classList.remove('opacity-100');
+                t.classList.add('opacity-0');
+            }, 2400);
+        }
+
+        function playBeep(freq, dur, type) {
+            if (!soundOn) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type || 'sine';
+                osc.frequency.setValueAtTime(freq || 520, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.055, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.08));
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + (dur || 0.08));
+            } catch (e) {}
+        }
+
+        function vibe(pattern) {
+            if (soundOn && navigator.vibrate) {
+                try { navigator.vibrate(pattern || 20); } catch (e) {}
+            }
+        }
+
+        function toggleSound() {
+            soundOn = !soundOn;
+            document.getElementById('icon-sound-on').classList.toggle('hidden', !soundOn);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', soundOn);
+            if (soundOn) playBeep(600, 0.07);
+        }
+
+        function showView(viewId) {
+            ['view-entry', 'view-lobby', 'view-menu', 'view-game-draw', 'view-game-test', 'view-game-sync'].forEach(function(id) {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', id !== viewId);
+            });
+            const inRoom = viewId !== 'view-entry';
+            document.getElementById('live-scoreboard').classList.toggle('hidden', !inRoom);
+            document.getElementById('header-room-badge').classList.toggle('hidden', !inRoom);
+            document.getElementById('reactions-bar').classList.toggle('hidden', !inRoom);
+            document.getElementById('btn-back-menu').classList.toggle('hidden', !viewId.startsWith('view-game-'));
+
+            if (viewId === 'view-game-draw') {
+                setTimeout(resizeDrawCanvas, 80);
+            }
+        }
+
+        function genCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let res = '';
+            for (let i = 0; i < 4; i++) res += chars[Math.floor(Math.random() * chars.length)];
+            return res;
+        }
+
+        // ---- Crear / Unirse a Sala ----
+        function createRoom() {
+            try {
+                if (!rtdb) { showToast('Conectando a Firebase...'); return; }
+                const name = document.getElementById('input-player-name').value.trim() || 'Jugador 1';
+                const code = genCode();
+                myRole = 'p1';
+                currentRoomCode = code;
+
+                const firstWord = DRAW_WORDS[Math.floor(Math.random() * DRAW_WORDS.length)];
+                const newRoom = {
+                    code: code,
+                    createdAt: Date.now(),
+                    view: 'lobby',
+                    p1: { name: name, score: 0, joinedAt: Date.now() },
+                    p2: null,
+                    draw: {
+                        drawer: 'p1',
+                        word: firstWord.word,
+                        category: firstWord.cat,
+                        strokes: '[]',
+                        feedback: ''
+                    },
+                    test: {
+                        phase: 'setup',
+                        mode: 'guess',
+                        category: 'all',
+                        totalRounds: 5,
+                        currentIndex: 0,
+                        subject: 'p1',
+                        queue: [],
+                        p1Answer: null,
+                        p2Answer: null,
+                        history: []
+                    },
+                    sync: {
+                        index: 0,
+                        inputMode: 'options',
+                        p1Answer: null,
+                        p2Answer: null
+                    }
+                };
+
+                rtdb.ref('duelo_rooms/' + code).set(newRoom)
+                    .then(function() {
+                        roomData = safeRoom(newRoom);
+                        renderRoomState();
+                        subscribeToRoom(code);
+                        playBeep(620, 0.1);
+                        vibe(25);
+                    })
+                    .catch(mostrarError);
+            } catch (err) {
+                mostrarError(err);
+            }
+        }
+
+        function joinRoom() {
+            try {
+                if (!rtdb) { showToast('Conectando a Firebase...'); return; }
+                const name = document.getElementById('input-player-name').value.trim() || 'Jugador 2';
+                const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+                if (code.length < 4) {
+                    showToast('Ingresa un código de 4 caracteres');
+                    return;
+                }
+
+                const btn = document.getElementById('btn-join-room');
+                btn.disabled = true;
+                btn.textContent = '...';
+
+                rtdb.ref('duelo_rooms/' + code).once('value')
+                    .then(function(snap) {
+                        btn.disabled = false;
+                        btn.textContent = 'Unirse';
+                        if (!snap.exists()) {
+                            showToast('Sala no encontrada. Revisa el código.');
+                            return;
+                        }
+                        myRole = 'p2';
+                        currentRoomCode = code;
+                        const p2Obj = { name: name, score: 0, joinedAt: Date.now() };
+                        return rtdb.ref('duelo_rooms/' + code).update({ p2: p2Obj })
+                            .then(function() {
+                                const data = safeRoom(snap.val());
+                                data.p2 = p2Obj;
+                                roomData = data;
+                                renderRoomState();
+                                subscribeToRoom(code);
+                                playBeep(680, 0.1);
+                                vibe(25);
+                            });
+                    })
+                    .catch(function(err) {
+                        btn.disabled = false;
+                        btn.textContent = 'Unirse';
+                        mostrarError(err);
+                    });
+            } catch (err) {
+                mostrarError(err);
+            }
+        }
+
+        function subscribeToRoom(code) {
+            try {
+                if (currentRoomRef) currentRoomRef.off();
+                if (currentReactionsRef) currentReactionsRef.off();
+
+                currentRoomRef = rtdb.ref('duelo_rooms/' + code);
+                currentRoomRef.on('value', function(snap) {
+                    try {
+                        if (!snap.exists()) return;
+                        roomData = safeRoom(snap.val());
+                        renderRoomState();
+                    } catch (err) {
+                        mostrarError(err);
+                    }
+                }, mostrarError);
+
+                currentReactionsRef = rtdb.ref('duelo_rooms/' + code + '/reactions');
+                currentReactionsRef.limitToLast(1).on('child_added', function(snap) {
+                    try {
+                        const val = snap.val();
+                        if (!val || !val.emoji) return;
+                        if (snap.key !== lastReactionKey) {
+                            lastReactionKey = snap.key;
+                            spawnFloatingEmoji(val.emoji);
+                        }
+                    } catch (err) {
+                        mostrarError(err);
+                    }
+                }, mostrarError);
+            } catch (err) {
+                mostrarError(err);
+            }
+        }
+
+        function patchRoom(updates) {
+            try {
+                if (!rtdb || !currentRoomCode) return;
+                const clean = {};
+                Object.keys(updates).forEach(function(k) {
+                    clean[k.replace(/\./g, '/')] = updates[k];
+                });
+                return rtdb.ref('duelo_rooms/' + currentRoomCode).update(clean).catch(mostrarError);
+            } catch (err) {
+                mostrarError(err);
+            }
+        }
+
+        // ---- Renderizado seguro de la sala ----
+        function renderRoomState() {
+            if (!roomData) return;
+
+            document.getElementById('header-room-code').textContent = roomData.code;
+            document.getElementById('lobby-code-display').textContent = roomData.code;
+
+            // Marcador en vivo
+            document.getElementById('sb-p1-name').textContent = roomData.p1.name || 'Jugador 1';
+            document.getElementById('sb-p1-score').textContent = roomData.p1.score || 0;
+            document.getElementById('sb-p2-name').textContent = roomData.p2 ? roomData.p2.name : 'Esperando...';
+            document.getElementById('sb-p2-score').textContent = roomData.p2 ? (roomData.p2.score || 0) : 0;
+
+            // Lobby
+            document.getElementById('lobby-p1-name').textContent = roomData.p1.name || 'Jugador 1';
+            const p2Ready = Boolean(roomData.p2);
+            document.getElementById('lobby-p2-name').textContent = p2Ready ? roomData.p2.name : 'Esperando jugador 2...';
+            document.getElementById('lobby-p2-name').className = p2Ready ? 'text-sm font-bold text-slateink truncate' : 'text-sm font-bold text-mutedink truncate';
+            document.getElementById('lobby-p2-dot').className = p2Ready ? 'w-3 h-3 rounded-full bg-lavender shrink-0' : 'w-3 h-3 rounded-full bg-softborder shrink-0';
+            document.getElementById('lobby-p2-status').textContent = p2Ready ? 'Conectado' : 'En espera';
+            document.getElementById('lobby-p2-status').className = p2Ready
+                ? 'text-[11px] font-bold text-mint-ink bg-mint-soft px-2.5 py-1 rounded-full shrink-0 border border-mint/50'
+                : 'text-[11px] font-bold text-mutedink bg-white px-2.5 py-1 rounded-full shrink-0 border border-softborder';
+
+            const btnStart = document.getElementById('btn-start-room');
+            if (p2Ready) {
+                btnStart.disabled = false;
+                btnStart.textContent = '¡Empezar!';
+                btnStart.className = 'w-full py-3.5 px-5 rounded-2xl bg-primary hover:bg-primary-hover text-white font-extrabold text-sm shadow-btnblue transition cursor-pointer';
+            }
+
+            const v = roomData.view || 'lobby';
+            if (v === 'lobby') showView('view-lobby');
+            else if (v === 'menu') showView('view-menu');
+            else if (v === 'draw') { showView('view-game-draw'); renderDrawState(); }
+            else if (v === 'test') { showView('view-game-test'); renderTestState(); }
+            else if (v === 'sync') { showView('view-game-sync'); renderSyncState(); }
+            else showView('view-lobby');
+        }
+
+        // ---- Copiar código / enlace ----
+        function copyText(text, msg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(msg);
+                playBeep(700, 0.06);
+            } catch (e) {
+                showToast('Copia manual: ' + text);
+            }
+            document.body.removeChild(ta);
+        }
+        function copyRoomCode() { copyText(roomData ? roomData.code : '', '¡Código copiado!'); }
+        function copyRoomLink() {
+            const url = window.location.origin + window.location.pathname + '?sala=' + (roomData ? roomData.code : '');
+            copyText(url, '¡Enlace copiado!');
+        }
+
+        function enterGameMenu() { patchRoom({ view: 'menu' }); }
+        function goToRoomMenu() { patchRoom({ view: 'menu' }); }
+        function selectGame(game) {
+            playBeep(540, 0.08);
+            vibe(15);
+            if (game === 'test') patchRoom({ view: 'test', 'test.phase': 'setup' });
+            else if (game === 'sync') patchRoom({ view: 'sync', 'sync.p1Answer': null, 'sync.p2Answer': null });
+            else patchRoom({ view: 'draw' });
+        }
+
+        // ---- Reacciones flotantes en tiempo real ----
+        function sendReaction(emoji) {
+            playBeep(660, 0.05);
+            vibe(15);
+            if (rtdb && currentRoomCode) {
+                rtdb.ref('duelo_rooms/' + currentRoomCode + '/reactions').push({
+                    emoji: emoji,
+                    by: myRole,
+                    at: Date.now()
+                }).catch(mostrarError);
+            } else {
+                spawnFloatingEmoji(emoji);
+            }
+        }
+
+        function spawnFloatingEmoji(emoji) {
+            const el = document.createElement('div');
+            el.className = 'floating-emoji';
+            el.textContent = emoji;
+            el.style.left = (16 + Math.random() * 68) + '%';
+            document.body.appendChild(el);
+            setTimeout(function() { el.remove(); }, 2100);
+        }
+
+        // ==================== JUEGO 1: PIZARRA ADICTIVA ====================
+        const dCanvas = document.getElementById('draw-canvas');
+        const dCtx = dCanvas.getContext('2d');
+        let isDrawing = false;
+        let brushColor = '#3B5270';
+        let brushSize = 7;
+        let localStrokes = [];
+        let currentStroke = null;
+
+        function resizeDrawCanvas() {
+            const rect = dCanvas.parentElement.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            dCanvas.width = rect.width;
+            dCanvas.height = rect.height;
+            redrawAllStrokes();
+        }
+        window.addEventListener('resize', resizeDrawCanvas);
+
+        function setBrushColor(c) {
+            brushColor = c;
+            document.querySelectorAll('.color-swatch').forEach(function(btn) {
+                const active = btn.getAttribute('data-color') === c;
+                btn.classList.toggle('ring-2', active);
+                btn.classList.toggle('ring-offset-2', active);
+                btn.classList.toggle('ring-offset-inputbg', active);
+                btn.classList.toggle('ring-primary', active);
+            });
+        }
+        function setBrushSize(s) { brushSize = s; }
+
+        function getCanvasPoint(e) {
+            const rect = dCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return [
+                Math.round(((clientX - rect.left) / rect.width) * 1000) / 1000,
+                Math.round(((clientY - rect.top) / rect.height) * 1000) / 1000
+            ];
+        }
+
+        function startStroke(e) {
+            if (!roomData || roomData.draw.drawer !== myRole) return;
+            e.preventDefault();
+            isDrawing = true;
+            currentStroke = { c: brushColor, s: brushSize, pts: [getCanvasPoint(e)] };
+            localStrokes.push(currentStroke);
+            redrawAllStrokes();
+        }
+        function moveStroke(e) {
+            if (!isDrawing || !currentStroke) return;
+            e.preventDefault();
+            currentStroke.pts.push(getCanvasPoint(e));
+            redrawAllStrokes();
+        }
+        function endStroke() {
+            if (!isDrawing) return;
+            isDrawing = false;
+            currentStroke = null;
+            if (localStrokes.length > 60) localStrokes = localStrokes.slice(-60);
+            patchRoom({ 'draw.strokes': JSON.stringify(localStrokes) });
+        }
+
+        dCanvas.addEventListener('mousedown', startStroke);
+        dCanvas.addEventListener('mousemove', moveStroke);
+        window.addEventListener('mouseup', endStroke);
+        dCanvas.addEventListener('touchstart', startStroke, { passive: false });
+        dCanvas.addEventListener('touchmove', moveStroke, { passive: false });
+        window.addEventListener('touchend', endStroke);
+
+        function redrawAllStrokes() {
+            if (!dCanvas.width || !dCanvas.height) return;
+            dCtx.clearRect(0, 0, dCanvas.width, dCanvas.height);
+            dCtx.lineCap = 'round';
+            dCtx.lineJoin = 'round';
+            localStrokes.forEach(function(st) {
+                if (!st.pts || !st.pts.length) return;
+                dCtx.strokeStyle = st.c || '#3B5270';
+                dCtx.lineWidth = st.s || 6;
+                dCtx.beginPath();
+                dCtx.moveTo(st.pts[0][0] * dCanvas.width, st.pts[0][1] * dCanvas.height);
+                for (let i = 1; i < st.pts.length; i++) {
+                    dCtx.lineTo(st.pts[i][0] * dCanvas.width, st.pts[i][1] * dCanvas.height);
+                }
+                dCtx.stroke();
+            });
+        }
+
+        function clearDrawingBoard() {
+            localStrokes = [];
+            redrawAllStrokes();
+            patchRoom({ 'draw.strokes': '[]' });
+            playBeep(360, 0.06);
+        }
+
+        function changeDrawWord() {
+            const w = DRAW_WORDS[Math.floor(Math.random() * DRAW_WORDS.length)];
+            localStrokes = [];
+            redrawAllStrokes();
+            patchRoom({
+                'draw.word': w.word,
+                'draw.category': w.cat,
+                'draw.strokes': '[]',
+                'draw.feedback': 'Nueva palabra sugerida.'
+            });
+        }
+
+        function renderDrawState() {
+            const d = roomData.draw;
+            const amDrawer = d.drawer === myRole;
+            document.getElementById('draw-role-badge').textContent = amDrawer ? ('Tu turno • ' + d.category) : ('Adivina • ' + d.category);
+            document.getElementById('draw-word-display').textContent = amDrawer ? ('Dibuja: ' + d.word) : ('¿Qué dibuja? (' + d.word.length + ' letras)');
+            document.getElementById('draw-tools').classList.toggle('hidden', !amDrawer);
+            document.getElementById('btn-clear-board').classList.toggle('hidden', !amDrawer);
+            document.getElementById('btn-new-word').classList.toggle('hidden', !amDrawer);
+            document.getElementById('guess-form').classList.toggle('hidden', amDrawer);
+            document.getElementById('draw-feedback').textContent = d.feedback || '';
+
+            if (!isDrawing && d.strokes) {
+                try {
+                    localStrokes = JSON.parse(d.strokes);
+                    redrawAllStrokes();
+                } catch (e) {}
+            }
+        }
+
+        function submitGuess(e) {
+            e.preventDefault();
+            const input = document.getElementById('input-guess');
+            const guess = input.value.trim();
+            if (!guess || !roomData) return;
+            input.value = '';
+
+            const norm = function(s) {
+                return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            };
+            if (norm(guess) === norm(roomData.draw.word)) {
+                launchConfetti();
+                playBeep(660, 0.12);
+                setTimeout(function() { playBeep(880, 0.16); }, 110);
+                vibe([30, 40, 60]);
+
+                const nextDrawer = roomData.draw.drawer === 'p1' ? 'p2' : 'p1';
+                const nextWord = DRAW_WORDS[Math.floor(Math.random() * DRAW_WORDS.length)];
+                const updates = {
+                    'draw.drawer': nextDrawer,
+                    'draw.word': nextWord.word,
+                    'draw.category': nextWord.cat,
+                    'draw.strokes': '[]',
+                    'draw.feedback': '¡Acertaron "' + roomData.draw.word + '"! +10 pts. ¡Cambio de turno!'
+                };
+                updates[myRole + '.score'] = ((roomData[myRole] && roomData[myRole].score) || 0) + 10;
+                patchRoom(updates);
+            } else {
+                playBeep(260, 0.08, 'triangle');
+                patchRoom({ 'draw.feedback': 'Intento: "' + guess + '" — ¡Sigue intentando!' });
+            }
+        }
+
+        // ==================== JUEGO 2: TEST DE DOS ====================
+        let setupMode = 'guess';
+        let setupCategory = 'all';
+        let setupRounds = 5;
+
+        function setTestMode(mode) {
+            setupMode = mode;
+            document.getElementById('btn-test-mode-guess').className = mode === 'guess'
+                ? 'p-3 rounded-2xl border-2 border-primary bg-primary-soft text-left transition active:scale-[0.98]'
+                : 'p-3 rounded-2xl border border-softborder bg-inputbg text-left transition active:scale-[0.98]';
+            document.getElementById('btn-test-mode-quick').className = mode === 'quick'
+                ? 'p-3 rounded-2xl border-2 border-lavender bg-lavender-soft text-left transition active:scale-[0.98]'
+                : 'p-3 rounded-2xl border border-softborder bg-inputbg text-left transition active:scale-[0.98]';
+            playBeep(500, 0.05);
+        }
+
+        function setTestCategory(cat) {
+            setupCategory = cat;
+            document.querySelectorAll('.test-cat-btn').forEach(function(btn) {
+                const isCat = btn.getAttribute('data-cat');
+                const active = isCat === cat;
+                btn.className = (isCat === 'profundo' ? 'test-cat-btn col-span-2 ' : 'test-cat-btn ') + (active
+                    ? 'px-3 py-2 rounded-xl border border-mint bg-mint-soft text-mint-ink text-xs font-bold transition'
+                    : 'px-3 py-2 rounded-xl border border-softborder bg-inputbg text-slateink text-xs font-bold transition');
+            });
+            playBeep(480, 0.05);
+        }
+
+        function setTestRounds(n) {
+            setupRounds = n;
+            document.getElementById('btn-rounds-5').className = n === 5
+                ? 'px-3 py-1 rounded-xl bg-primary text-white text-xs font-extrabold'
+                : 'px-3 py-1 rounded-xl bg-white border border-softborder text-slateink text-xs font-bold';
+            document.getElementById('btn-rounds-7').className = n === 7
+                ? 'px-3 py-1 rounded-xl bg-primary text-white text-xs font-extrabold'
+                : 'px-3 py-1 rounded-xl bg-white border border-softborder text-slateink text-xs font-bold';
+        }
+
+        function openTestSetup() { patchRoom({ 'test.phase': 'setup' }); }
+
+        function startTestSession() {
+            const pool = setupCategory === 'all'
+                ? TEST_BANK.slice()
+                : TEST_BANK.filter(function(item) { return item.cat === setupCategory; });
+            const shuffled = pool.sort(function() { return Math.random() - 0.5; }).slice(0, setupRounds);
+            playBeep(620, 0.1);
+            vibe(20);
+            patchRoom({
+                test: {
+                    phase: 'play',
+                    mode: setupMode,
+                    category: setupCategory,
+                    totalRounds: shuffled.length,
+                    currentIndex: 0,
+                    subject: 'p1',
+                    queue: shuffled,
+                    p1Answer: null,
+                    p2Answer: null,
+                    history: []
+                }
+            });
+        }
+
+        function renderTestState() {
+            const t = roomData.test;
+            document.getElementById('test-setup-panel').classList.toggle('hidden', t.phase !== 'setup');
+            document.getElementById('test-play-panel').classList.toggle('hidden', t.phase !== 'play');
+            document.getElementById('test-summary-panel').classList.toggle('hidden', t.phase !== 'summary');
+
+            const queue = Array.isArray(t.queue) ? t.queue : [];
+            if (t.phase === 'play' && queue[t.currentIndex]) {
+                const qObj = queue[t.currentIndex];
+                const total = t.totalRounds || queue.length || 1;
+                document.getElementById('test-cat-badge').textContent = qObj.catLabel || 'Nosotros';
+                document.getElementById('test-progress-text').textContent = (t.currentIndex + 1) + ' / ' + total;
+                document.getElementById('test-progress-bar').style.width = (((t.currentIndex + 1) / total) * 100) + '%';
+                document.getElementById('test-question-text').textContent = qObj.q;
+
+                const p1Name = roomData.p1.name || 'Jugador 1';
+                const p2Name = roomData.p2 ? roomData.p2.name : 'Jugador 2';
+                const subjName = t.subject === 'p1' ? p1Name : p2Name;
+                const banner = document.getElementById('test-role-banner');
+
+                if (t.mode === 'guess') {
+                    if (myRole === t.subject) {
+                        banner.textContent = '🔒 Tu turno: responde tu verdad en secreto';
+                        banner.className = 'text-[11px] font-bold text-center py-2 px-3 rounded-xl bg-primary-soft text-primary mb-3';
+                    } else {
+                        banner.textContent = '🎯 Adivina qué eligió ' + subjName;
+                        banner.className = 'text-[11px] font-bold text-center py-2 px-3 rounded-xl bg-lavender-soft text-lavender-ink mb-3';
+                    }
+                } else {
+                    banner.textContent = '⚡ Verdad Rápida: ambos responden su verdad';
+                    banner.className = 'text-[11px] font-bold text-center py-2 px-3 rounded-xl bg-mint-soft text-mint-ink mb-3';
+                }
+
+                const myAns = myRole === 'p1' ? t.p1Answer : t.p2Answer;
+                const bothDone = t.p1Answer !== null && t.p1Answer !== undefined && t.p2Answer !== null && t.p2Answer !== undefined;
+
+                const optsEl = document.getElementById('test-options');
+                optsEl.innerHTML = '';
+                qObj.opts.forEach(function(opt, idx) {
+                    const btn = document.createElement('button');
+                    let cls = 'w-full text-left px-4 py-3 rounded-2xl border text-sm font-semibold transition ';
+                    if (bothDone) {
+                        if (idx === t.p1Answer && idx === t.p2Answer) cls += 'bg-mint-soft border-mint text-mint-ink';
+                        else if (idx === myAns) cls += 'bg-primary-soft border-primary text-primary';
+                        else cls += 'bg-inputbg border-softborder text-mutedink opacity-65';
+                    } else if (myAns === idx) {
+                        cls += 'bg-primary text-white border-primary font-extrabold shadow-sm';
+                    } else {
+                        cls += 'bg-inputbg border-softborder text-slateink hover:bg-white active:scale-[0.98]';
+                    }
+                    btn.className = cls;
+                    btn.textContent = opt;
+                    btn.disabled = (myAns !== null && myAns !== undefined) || bothDone;
+                    btn.onclick = function() { submitTestAnswer(idx); };
+                    optsEl.appendChild(btn);
+                });
+
+                const waitMsg = document.getElementById('test-wait-msg');
+                const revealCard = document.getElementById('test-reveal-card');
+                if (!bothDone) {
+                    revealCard.classList.add('hidden');
+                    waitMsg.textContent = (myAns !== null && myAns !== undefined) ? 'Respuesta guardada. Esperando al otro...' : '';
+                } else {
+                    waitMsg.textContent = '';
+                    revealCard.classList.remove('hidden');
+                    document.getElementById('test-rev-p1-label').textContent = (t.mode === 'guess' && t.subject === 'p1') ? (p1Name + ' (verdad)') : p1Name;
+                    document.getElementById('test-rev-p1-ans').textContent = qObj.opts[t.p1Answer] || '-';
+                    document.getElementById('test-rev-p2-label').textContent = (t.mode === 'guess' && t.subject === 'p2') ? (p2Name + ' (verdad)') : p2Name;
+                    document.getElementById('test-rev-p2-ans').textContent = qObj.opts[t.p2Answer] || '-';
+
+                    const matched = t.p1Answer === t.p2Answer;
+                    const verdict = document.getElementById('test-rev-verdict');
+                    if (matched) {
+                        verdict.textContent = t.mode === 'guess' ? '🎉 ¡Acertaste! +100 pts de conexión' : '✨ ¡Piensan igual! +100 pts c/u';
+                        verdict.className = 'text-xs font-extrabold text-center text-mint-ink';
+                    } else {
+                        verdict.textContent = t.mode === 'guess' ? '😮 ¡Casi! Ya saben un dato nuevo del otro' : '😄 ¡Distintos! Buen tema para comentar';
+                        verdict.className = 'text-xs font-extrabold text-center text-blush-ink';
+                    }
+                    document.getElementById('btn-test-next').textContent =
+                        (t.currentIndex + 1 >= total) ? 'Ver resumen final →' : 'Siguiente pregunta →';
+                }
+            } else if (t.phase === 'summary') {
+                renderTestSummary(t);
+            }
+        }
+
+        function submitTestAnswer(idx) {
+            const t = roomData.test;
+            const otherRole = myRole === 'p1' ? 'p2' : 'p1';
+            const otherAns = t[otherRole + 'Answer'];
+            const updates = {};
+            updates['test.' + myRole + 'Answer'] = idx;
+            playBeep(520, 0.08);
+            vibe(20);
+
+            if (otherAns !== null && otherAns !== undefined) {
+                const matched = otherAns === idx;
+                const qObj = t.queue[t.currentIndex];
+                const newEntry = {
+                    q: qObj.q,
+                    p1Ans: qObj.opts[myRole === 'p1' ? idx : otherAns],
+                    p2Ans: qObj.opts[myRole === 'p2' ? idx : otherAns],
+                    matched: matched
+                };
+                const hist = Array.isArray(t.history) ? t.history.slice() : [];
+                hist.push(newEntry);
+                updates['test.history'] = hist;
+
+                if (matched) {
+                    launchConfetti();
+                    playBeep(700, 0.12);
+                    setTimeout(function() { playBeep(920, 0.15); }, 110);
+                    vibe([25, 40, 60]);
+                    if (t.mode === 'guess') {
+                        const guesser = t.subject === 'p1' ? 'p2' : 'p1';
+                        updates[guesser + '.score'] = ((roomData[guesser] && roomData[guesser].score) || 0) + 100;
+                    } else {
+                        updates['p1.score'] = (roomData.p1.score || 0) + 100;
+                        updates['p2.score'] = ((roomData.p2 && roomData.p2.score) || 0) + 100;
+                    }
+                }
+            }
+            patchRoom(updates);
+        }
+
+        function nextTestRound() {
+            const t = roomData.test;
+            if (t.currentIndex + 1 >= (t.totalRounds || 1)) {
+                patchRoom({ 'test.phase': 'summary' });
+            } else {
+                patchRoom({
+                    'test.currentIndex': t.currentIndex + 1,
+                    'test.subject': t.subject === 'p1' ? 'p2' : 'p1',
+                    'test.p1Answer': null,
+                    'test.p2Answer': null
+                });
+            }
+        }
+
+        function renderTestSummary(t) {
+            const hist = Array.isArray(t.history) ? t.history : [];
+            const matches = hist.filter(function(h) { return h.matched; }).length;
+            const total = hist.length || 1;
+            const pct = Math.round((matches / total) * 100);
+
+            document.getElementById('test-compat-title').textContent = '¡' + pct + '% conectados!';
+            document.getElementById('test-compat-sub').textContent =
+                'Acertaron ' + matches + ' de ' + total + ' preguntas. Esto fue lo que descubrieron:';
+
+            const listEl = document.getElementById('test-summary-list');
+            listEl.innerHTML = '';
+            hist.forEach(function(h) {
+                const div = document.createElement('div');
+                div.className = 'p-3 rounded-2xl border text-xs ' + (h.matched ? 'bg-mint-soft/70 border-mint/60' : 'bg-inputbg border-softborder');
+                div.innerHTML =
+                    '<p class="font-bold text-slateink mb-1">' + (h.matched ? '✅ ' : '💡 ') + h.q + '</p>' +
+                    '<p class="text-mutedink">' + roomData.p1.name + ': <strong class="text-slateink">' + h.p1Ans + '</strong> • ' +
+                    (roomData.p2 ? roomData.p2.name : 'J2') + ': <strong class="text-slateink">' + h.p2Ans + '</strong></p>';
+                listEl.appendChild(div);
+            });
+        }
+
+        function openCustomQuestionModal() { document.getElementById('modal-custom-q').classList.remove('hidden'); }
+        function closeCustomQuestionModal() { document.getElementById('modal-custom-q').classList.add('hidden'); }
+        function submitCustomQuestion(e) {
+            e.preventDefault();
+            const qText = document.getElementById('cq-text').value.trim();
+            const opts = [
+                document.getElementById('cq-opt-0').value.trim(),
+                document.getElementById('cq-opt-1').value.trim(),
+                document.getElementById('cq-opt-2').value.trim(),
+                document.getElementById('cq-opt-3').value.trim()
+            ];
+            if (!qText || opts.some(function(o) { return !o; })) return;
+            const t = roomData.test;
+            const customItem = {
+                cat: 'custom',
+                catLabel: 'De ' + ((roomData[myRole] && roomData[myRole].name) || 'nosotros'),
+                q: qText,
+                opts: opts
+            };
+            const newQueue = Array.isArray(t.queue) ? t.queue.slice() : [];
+            newQueue.splice(t.currentIndex + 1, 0, customItem);
+            patchRoom({ 'test.queue': newQueue, 'test.totalRounds': newQueue.length });
+            e.target.reset();
+            closeCustomQuestionModal();
+            showToast('¡Pregunta agregada a la siguiente ronda!');
+            playBeep(660, 0.09);
+        }
+
+        // ==================== JUEGO 3: SINCRONÍA MENTAL ====================
+        function setSyncInputMode(mode) {
+            patchRoom({ 'sync.inputMode': mode, 'sync.p1Answer': null, 'sync.p2Answer': null });
+        }
+
+        function renderSyncState() {
+            const s = roomData.sync;
+            const item = SYNC_BANK[(s.index || 0) % SYNC_BANK.length];
+            const mode = s.inputMode || 'options';
+
+            document.getElementById('sync-question').textContent = item.q;
+            document.getElementById('sync-tab-opts').className = mode === 'options'
+                ? 'px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-primary text-white transition'
+                : 'px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-inputbg text-mutedink border border-softborder transition';
+            document.getElementById('sync-tab-text').className = mode === 'text'
+                ? 'px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-primary text-white transition'
+                : 'px-3.5 py-1.5 rounded-full text-[11px] font-bold bg-inputbg text-mutedink border border-softborder transition';
+
+            const myAns = myRole === 'p1' ? s.p1Answer : s.p2Answer;
+            const bothReady = s.p1Answer !== null && s.p1Answer !== undefined && s.p2Answer !== null && s.p2Answer !== undefined;
+
+            const optsEl = document.getElementById('sync-options');
+            const textForm = document.getElementById('sync-text-form');
+            optsEl.classList.toggle('hidden', mode !== 'options');
+            textForm.classList.toggle('hidden', mode !== 'text' || (myAns !== null && myAns !== undefined) || bothReady);
+
+            if (mode === 'options') {
+                optsEl.innerHTML = '';
+                item.opts.forEach(function(opt) {
+                    const btn = document.createElement('button');
+                    btn.className = myAns === opt
+                        ? 'w-full py-3.5 px-4 rounded-2xl border bg-primary text-white border-primary text-sm font-extrabold shadow-sm transition'
+                        : 'w-full py-3.5 px-4 rounded-2xl border bg-inputbg border-softborder text-slateink text-sm font-bold hover:bg-white active:scale-[0.98] transition';
+                    btn.textContent = opt;
+                    btn.disabled = (myAns !== null && myAns !== undefined) || bothReady;
+                    btn.onclick = function() { chooseSyncValue(opt); };
+                    optsEl.appendChild(btn);
+                });
+            }
+
+            if (!bothReady) {
+                document.getElementById('sync-reveal-box').classList.add('hidden');
+                document.getElementById('sync-status').textContent = (myAns !== null && myAns !== undefined)
+                    ? 'Respuesta secreta guardada. Esperando al otro...'
+                    : 'Elige o escribe en secreto';
+            } else {
+                document.getElementById('sync-status').textContent = '';
+                document.getElementById('sync-reveal-box').classList.remove('hidden');
+                document.getElementById('sync-r-p1-name').textContent = roomData.p1.name;
+                document.getElementById('sync-r-p1-ans').textContent = String(s.p1Answer);
+                document.getElementById('sync-r-p2-name').textContent = roomData.p2 ? roomData.p2.name : 'J2';
+                document.getElementById('sync-r-p2-ans').textContent = String(s.p2Answer);
+
+                const norm = function(v) { return String(v).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+                const matched = norm(s.p1Answer) === norm(s.p2Answer);
+                const banner = document.getElementById('sync-match-banner');
+                if (matched) {
+                    banner.textContent = '✨ ¡Conexión total! Coincidieron (+10 pts c/u)';
+                    banner.className = 'text-sm font-extrabold text-mint-ink';
+                } else {
+                    banner.textContent = '¡Diferentes! Buen tema para debatir 😄';
+                    banner.className = 'text-sm font-extrabold text-blush-ink';
+                }
+            }
+        }
+
+        function submitSyncText(e) {
+            e.preventDefault();
+            const inp = document.getElementById('sync-text-input');
+            const val = inp.value.trim();
+            if (!val) return;
+            inp.value = '';
+            chooseSyncValue(val);
+        }
+
+        function chooseSyncValue(val) {
+            playBeep(520, 0.08);
+            vibe(20);
+            const updates = {};
+            updates['sync.' + myRole + 'Answer'] = val;
+            const otherRole = myRole === 'p1' ? 'p2' : 'p1';
+            const otherAns = roomData.sync[otherRole + 'Answer'];
+            const norm = function(v) { return String(v).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+
+            if (otherAns !== null && otherAns !== undefined && norm(otherAns) === norm(val)) {
+                updates['p1.score'] = (roomData.p1.score || 0) + 10;
+                updates['p2.score'] = ((roomData.p2 && roomData.p2.score) || 0) + 10;
+                launchConfetti();
+            }
+            patchRoom(updates);
+        }
+
+        function nextSyncRound() {
+            patchRoom({
+                'sync.index': ((roomData.sync.index || 0) + 1) % SYNC_BANK.length,
+                'sync.p1Answer': null,
+                'sync.p2Answer': null
+            });
+        }
+
+        // ---- Confeti ligero en tonos pasteles ----
+        const cCanvas = document.getElementById('confetti-canvas');
+        const cCtx = cCanvas.getContext('2d');
+        let cParticles = [];
+        let cRaf = null;
+        function resizeConfetti() { cCanvas.width = window.innerWidth; cCanvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeConfetti);
+        resizeConfetti();
+
+        function launchConfetti() {
+            const colors = ['#5B9BD5', '#B8A9E8', '#8AD8C0', '#F4A7B9', '#F7C59F'];
+            cParticles = [];
+            for (let i = 0; i < 60; i++) {
+                cParticles.push({
+                    x: Math.random() * cCanvas.width,
+                    y: -15 - Math.random() * 120,
+                    size: 5 + Math.random() * 6,
+                    c: colors[Math.floor(Math.random() * colors.length)],
+                    vx: (Math.random() - 0.5) * 2.5,
+                    vy: 2.5 + Math.random() * 3,
+                    a: 1
+                });
+            }
+            if (cRaf) cancelAnimationFrame(cRaf);
+            (function loop() {
+                cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+                let alive = false;
+                cParticles.forEach(function(p) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    if (p.y > cCanvas.height * 0.72) p.a -= 0.025;
+                    if (p.a > 0) {
+                        alive = true;
+                        cCtx.globalAlpha = Math.max(0, p.a);
+                        cCtx.fillStyle = p.c;
+                        cCtx.fillRect(p.x, p.y, p.size, p.size * 0.7);
+                    }
+                });
+                if (alive) cRaf = requestAnimationFrame(loop);
+                else cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height);
+            })();
+        }
+
+        // Arrancar al cargar la página
+        window.onload = function() {
+            initFirebase();
+        };
+    </script>
+</body>
+</html>
