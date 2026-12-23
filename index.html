@@ -128,29 +128,20 @@
                 <span>🐱</span> Para dos personas muy especiales
             </div>
             <h2 class="font-display text-2xl font-bold text-slate-800 mb-1.5">Nuestro rincón para jugar</h2>
-            <p class="text-xs text-slate-500 mb-5">Sin registro ni contraseñas. Solo tu nombre y un código.</p>
+            <p id="entry-subtitle" class="text-xs text-slate-500 mb-5">Sin registro ni contraseñas. Solo tu nombre y un enlace.</p>
 
             <div class="text-left mb-4">
                 <label class="block text-xs font-bold text-slate-600 mb-1.5 ml-1">Tu nombre</label>
                 <input id="input-player-name" type="text" maxlength="20" placeholder="Ej. Genesis" class="w-full px-4 py-3 rounded-2xl bg-white border border-blue-200 text-sm font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-blue-300 transition">
             </div>
 
-            <button onclick="createRoom()" class="w-full py-3.5 rounded-2xl bg-[#5B9BF0] hover:bg-[#4382D8] text-white font-bold text-sm shadow-md shadow-blue-300/50 active:scale-[0.98] transition mb-5">
+            <button id="btn-create-room" onclick="createRoom()" class="w-full py-3.5 rounded-2xl bg-[#5B9BF0] hover:bg-[#4382D8] text-white font-bold text-sm shadow-md shadow-blue-300/50 active:scale-[0.98] transition">
                 Crear Sala nueva
             </button>
 
-            <div class="flex items-center gap-3 mb-4">
-                <div class="h-px bg-blue-200 flex-1"></div>
-                <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">o únete con código</span>
-                <div class="h-px bg-blue-200 flex-1"></div>
-            </div>
-
-            <div class="flex gap-2">
-                <input id="input-room-code" type="text" maxlength="4" placeholder="ABCD" class="flex-1 px-4 py-3 rounded-2xl bg-white border border-blue-200 text-center text-base font-extrabold uppercase tracking-[0.25em] text-slate-800 outline-none focus:ring-2 focus:ring-blue-300">
-                <button onclick="joinRoom()" class="px-5 py-3 rounded-2xl bg-[#A8E0D4] hover:bg-[#93d6c7] text-teal-900 font-bold text-sm shadow-sm active:scale-95 transition">
-                    Unirse
-                </button>
-            </div>
+            <button id="btn-join-link" onclick="joinRoom()" class="hidden w-full py-3.5 rounded-2xl bg-[#A8E0D4] hover:bg-[#93d6c7] text-teal-900 font-bold text-sm shadow-sm active:scale-[0.98] transition mt-2.5">
+                Unirse a la sala ✨
+            </button>
 
             <p class="mt-6 text-[11px] text-slate-500/90 italic">
                 Hecho con amor, calma y poemas para mi refugio, Nadia 🐾
@@ -166,10 +157,8 @@
                     <div id="score-p1-name" class="text-[11px] font-bold text-blue-700 truncate">Jugador 1</div>
                     <div id="score-p1-val" class="font-display text-xl font-bold text-slate-800">0</div>
                 </div>
-                <div class="text-center px-2">
-                    <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Código</div>
-                    <button onclick="copyRoomCode()" id="display-room-code" class="font-mono text-sm font-extrabold tracking-widest text-blue-600 bg-white px-2.5 py-1 rounded-lg border border-blue-200 active:scale-95 transition">----</button>
-                    <button onclick="copyRoomLink()" id="btn-copy-link" class="block mx-auto mt-1 text-[10px] font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-full active:scale-95 transition whitespace-nowrap">🔗 Copiar enlace</button>
+                <div class="text-center px-1">
+                    <button onclick="copyRoomLink()" id="btn-copy-link" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-3 py-2 rounded-xl active:scale-95 transition whitespace-nowrap shadow-sm">🔗 Copiar enlace</button>
                 </div>
                 <div class="flex-1 text-center bg-purple-50/90 border border-purple-100 rounded-xl py-2 px-1">
                     <div id="score-p2-name" class="text-[11px] font-bold text-purple-700 truncate">Esperando...</div>
@@ -188,7 +177,7 @@
                     <div class="w-12 h-12 rounded-2xl bg-white border border-blue-100 flex items-center justify-center text-2xl shadow-sm">🎨</div>
                     <div>
                         <div class="font-bold text-slate-800 text-sm">Pizarra Adictiva</div>
-                        <div class="text-xs text-slate-500">Dibuja en vivo con 12 colores y adivinen al instante.</div>
+                        <div class="text-xs text-slate-500">Dibuja en vivo y adivinen al instante.</div>
                     </div>
                 </button>
 
@@ -196,7 +185,7 @@
                     <div class="w-12 h-12 rounded-2xl bg-white border border-indigo-100 flex items-center justify-center text-2xl shadow-sm">💭</div>
                     <div>
                         <div class="font-bold text-slate-800 text-sm">Test de Dos</div>
-                        <div class="text-xs text-slate-500">50 preguntas para conocerse a fondo y al azar.</div>
+                        <div class="text-xs text-slate-500"> Preguntas para conocerse a fondo y al azar.</div>
                     </div>
                 </button>
 
@@ -274,14 +263,6 @@
                             <button type="button" onclick="setSetupCategory('planes')" id="cat-btn-planes" class="py-2 rounded-xl border border-blue-200 bg-white text-slate-600">🗺️ Aventuras</button>
                             <button type="button" onclick="setSetupCategory('gustos')" id="cat-btn-gustos" class="py-2 rounded-xl border border-blue-200 bg-white text-slate-600">💫 Gustos</button>
                             <button type="button" onclick="setSetupCategory('profundo')" id="cat-btn-profundo" class="col-span-2 py-2 rounded-xl border border-blue-200 bg-white text-slate-600">💭 Modo Profundo</button>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Cantidad de preguntas (1 a 50)</label>
-                        <div class="flex items-center gap-3 bg-white/80 border border-blue-100 rounded-xl px-3 py-2.5">
-                            <input id="custom-rounds-range" type="range" min="1" max="50" value="5" oninput="setSetupRounds(Number(this.value))" class="flex-1 accent-blue-500">
-                            <span id="custom-rounds-label" class="text-sm font-extrabold text-blue-600 w-8 text-center">5</span>
                         </div>
                     </div>
 
@@ -436,6 +417,7 @@
 
         // ---- Estado Global ----
         let currentRoomCode = null;
+        let invitedRoomCode = null;
         let myRole = null; // 'p1' | 'p2'
         let myName = '';
         let roomData = null;
@@ -444,7 +426,6 @@
         let soundOn = true;
         let setupMode = 'guess';
         let setupCategory = 'all';
-        let setupRounds = 5;
 
         // ---- Utilidad de aleatoriedad real (Fisher-Yates) ----
         function shuffleArray(arr) {
@@ -458,19 +439,31 @@
             return copy;
         }
 
-        function pickRandomDrawWord(excludeWord) {
-            const candidates = DRAW_WORDS.filter(function(w) { return w.word !== excludeWord; });
-            const pool = candidates.length ? candidates : DRAW_WORDS;
-            return pool[Math.floor(Math.random() * pool.length)];
+        function pickRandomDrawWord(usedList) {
+            const used = Array.isArray(usedList) ? usedList : (usedList ? [usedList] : []);
+            let candidates = DRAW_WORDS.filter(function(w) { return used.indexOf(w.word) === -1; });
+            let reset = false;
+            if (!candidates.length) {
+                candidates = DRAW_WORDS.slice();
+                reset = true;
+            }
+            const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+            return { word: chosen.word, cat: chosen.cat, usedWords: reset ? [chosen.word] : used.concat([chosen.word]) };
         }
 
-        function pickRandomSyncIndex(excludeIndex) {
-            if (SYNC_BANK.length <= 1) return 0;
-            let nextIdx;
-            do {
-                nextIdx = Math.floor(Math.random() * SYNC_BANK.length);
-            } while (nextIdx === excludeIndex);
-            return nextIdx;
+        function pickRandomSyncIndex(usedList) {
+            const used = Array.isArray(usedList) ? usedList : [];
+            const candidates = [];
+            for (let i = 0; i < SYNC_BANK.length; i++) {
+                if (used.indexOf(i) === -1) candidates.push(i);
+            }
+            let reset = false;
+            if (!candidates.length) {
+                for (let i = 0; i < SYNC_BANK.length; i++) candidates.push(i);
+                reset = true;
+            }
+            const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+            return { index: chosen, usedIndices: reset ? [chosen] : used.concat([chosen]) };
         }
 
         // ---- Bancos de contenido ----
@@ -498,7 +491,63 @@
             { word: 'Cámara', cat: 'Objeto' },
             { word: 'Árbol', cat: 'Naturaleza' },
             { word: 'Bicicleta', cat: 'Transporte' },
-            { word: 'Llave', cat: 'Objeto' }
+            { word: 'Llave', cat: 'Objeto' },
+            { word: 'Paraguas', cat: 'Objeto' },
+            { word: 'Reloj', cat: 'Objeto' },
+            { word: 'Pastel', cat: 'Postre' },
+            { word: 'Conejo', cat: 'Animal' },
+            { word: 'Pez', cat: 'Animal' },
+            { word: 'Barco', cat: 'Transporte' },
+            { word: 'Tren', cat: 'Transporte' },
+            { word: 'Globo', cat: 'Objeto' },
+            { word: 'Guitarra', cat: 'Música' },
+            { word: 'Lentes', cat: 'Objeto' },
+            { word: 'Sombrero', cat: 'Ropa' },
+            { word: 'Corona', cat: 'Símbolo' },
+            { word: 'Anillo', cat: 'Objeto' },
+            { word: 'Lápiz', cat: 'Objeto' },
+            { word: 'Taza', cat: 'Objeto' },
+            { word: 'Vela', cat: 'Objeto' },
+            { word: 'Cactus', cat: 'Naturaleza' },
+            { word: 'Palmera', cat: 'Naturaleza' },
+            { word: 'Montaña', cat: 'Naturaleza' },
+            { word: 'Río', cat: 'Naturaleza' },
+            { word: 'Fuego', cat: 'Elemento' },
+            { word: 'Rayo', cat: 'Cielo' },
+            { word: 'Nieve', cat: 'Clima' },
+            { word: 'Pájaro', cat: 'Animal' },
+            { word: 'Búho', cat: 'Animal' },
+            { word: 'Oso', cat: 'Animal' },
+            { word: 'Rana', cat: 'Animal' },
+            { word: 'Tortuga', cat: 'Animal' },
+            { word: 'Delfín', cat: 'Animal' },
+            { word: 'Ballena', cat: 'Animal' },
+            { word: 'Abeja', cat: 'Animal' },
+            { word: 'Caracol', cat: 'Animal' },
+            { word: 'Manzana', cat: 'Fruta' },
+            { word: 'Fresa', cat: 'Fruta' },
+            { word: 'Plátano', cat: 'Fruta' },
+            { word: 'Sandía', cat: 'Fruta' },
+            { word: 'Uva', cat: 'Fruta' },
+            { word: 'Hamburguesa', cat: 'Comida' },
+            { word: 'Dona', cat: 'Postre' },
+            { word: 'Galleta', cat: 'Postre' },
+            { word: 'Chocolate', cat: 'Postre' },
+            { word: 'Palomitas', cat: 'Comida' },
+            { word: 'Cama', cat: 'Hogar' },
+            { word: 'Silla', cat: 'Hogar' },
+            { word: 'Lámpara', cat: 'Hogar' },
+            { word: 'Ventana', cat: 'Hogar' },
+            { word: 'Puerta', cat: 'Hogar' },
+            { word: 'Celular', cat: 'Tecnología' },
+            { word: 'Audífonos', cat: 'Tecnología' },
+            { word: 'Cohete', cat: 'Espacio' },
+            { word: 'Planeta', cat: 'Espacio' },
+            { word: 'Castillo', cat: 'Lugar' },
+            { word: 'Faro', cat: 'Lugar' },
+            { word: 'Puente', cat: 'Lugar' },
+            { word: 'Columpio', cat: 'Juego' },
+            { word: 'Cometa', cat: 'Juego' }
         ];
 
         const VITAL_COLORS = [
@@ -517,10 +566,10 @@
         ];
 
         const TEST_BANK = [
-            // Día a día (13)
+            // Día a día (25)
             { cat: 'diario', catLabel: 'Día a día', q: '¿Qué es lo primero que hace al despertarse?', opts: ['Revisar el celular', 'Tomar agua o café', 'Quedarse 5 min más en cama', 'Estirarse'] },
             { cat: 'diario', catLabel: 'Día a día', q: '¿En qué momento del día tiene más energía?', opts: ['En la mañana', 'Después de almorzar', 'En la tarde', 'En la noche'] },
-            { cat: 'diario', catLabel: 'Día a día', q: '¿Cómo suele reaccionar cuando tiene mucha hambre?', opts: ['Se pone serio/a', 'Bromea o se distrae', 'Se le nota al instante', 'No dice nada pero busca comida'] },
+            { cat: 'diario', catLabel: 'Día a día', q: '¿Cómo reacciona cuando tiene mucha hambre?', opts: ['Se pone serio/a', 'Bromea o se distrae', 'Se le nota al instante', 'Busca comida en silencio'] },
             { cat: 'diario', catLabel: 'Día a día', q: '¿Qué bebida nunca falla para mejorarle el día?', opts: ['Café', 'Té o infusión', 'Jugo natural o batido', 'Agua bien fría'] },
             { cat: 'diario', catLabel: 'Día a día', q: '¿Qué tan puntual suele ser?', opts: ['Llega antes de tiempo', 'Llega justo a la hora', '5-10 min tarde', 'Depende del tráfico'] },
             { cat: 'diario', catLabel: 'Día a día', q: '¿Cómo prefiere descansar un domingo por la tarde?', opts: ['Viendo series o pelis', 'Durmiendo una siesta', 'Leyendo o escribiendo', 'Saliendo a caminar'] },
@@ -531,8 +580,20 @@
             { cat: 'diario', catLabel: 'Día a día', q: '¿Qué suele olvidar con más facilidad?', opts: ['Dónde dejó el cel/llaves', 'Contestar un mensaje', 'Tomar agua', 'La hora al distraerse'] },
             { cat: 'diario', catLabel: 'Día a día', q: '¿Con qué clima se siente más a gusto?', opts: ['Lluvia suave y frío', 'Sol templado y brisa', 'Tarde nublada', 'Noche despejada'] },
             { cat: 'diario', catLabel: 'Día a día', q: '¿Cómo prefiere celebrar su cumpleaños?', opts: ['Cena tranquila en pareja', 'Fiesta con amigos', 'Un viaje corto', 'En casa con comida favorita'] },
+            { cat: 'diario', catLabel: 'Día a día', q: '¿Qué lado de la cama prefiere para dormir?', opts: ['Cerca de la pared', 'Cerca de la puerta', 'En medio', 'Le da igual'] },
+            { cat: 'diario', catLabel: 'Día a día', q: '¿Cuántas alarmas pone para despertarse?', opts: ['Solo una', 'Dos o tres', 'Más de cinco', 'Ninguna, despierta solo/a'] },
+            { cat: 'diario', catLabel: 'Día a día', q: '¿Qué hace cuando tiene 15 minutos libres?', opts: ['Ver videos cortos', 'Escuchar música', 'Escribir o pensar', 'Comer un snack'] },
+            { cat: 'diario', catLabel: 'Día a día', q: '¿Cómo prefiere su desayuno ideal?', opts: ['Dulce (panqueques/fruta)', 'Salado (huevos/pan)', 'Solo café o té', 'Algo rápido para llevar'] },
+            { cat: 'diario', catLabel: 'Día a día', q: '¿Qué tan rápido responde los mensajes normalmente?', opts: ['Al instante', 'A los pocos minutos', 'Cuando termina lo que hace', 'Mentalmente primero'] },
+            { cat: 'diario', catLabel: 'Día a día', q: '¿Qué le molesta más en la rutina?', opts: ['El ruido fuerte', 'La gente impuntual', 'El tráfico', 'Que le apuren'] },
+            { cat: 'diario', catLabel: 'Día a día', q: '¿Cómo recarga baterías después de una semana pesada?', opts: ['Estando a solas', 'Pasando tiempo en pareja', 'Durmiendo mucho', 'Saliendo a distraerse'] },
+            { cat: 'diario', catLabel: 'Día a día', q: '¿Qué usa más en el celular?', opts: ['WhatsApp', 'Instagram / TikTok', 'Música / Spotify', 'Juegos o lectura'] },
+            { cat: 'diario', catLabel: 'Día a día', q: '¿Cómo elige qué ropa ponerse?', opts: ['Comodidad ante todo', 'Según el clima', 'Combinando colores', 'La planea desde antes'] },
+            { cat: 'diario', catLabel: 'Día a día', q: '¿Qué hábito pequeño le gustaría mejorar?', opts: ['Dormir más temprano', 'Tomar más agua', 'Leer más seguido', 'Usar menos el celular'] },
+            { cat: 'diario', catLabel: 'Día a día', q: '¿Qué tipo de luz prefiere en su cuarto?', opts: ['Cálida y tenue', 'Blanca y brillante', 'Luz natural de ventana', 'Lámpara de noche'] },
+            { cat: 'diario', catLabel: 'Día a día', q: '¿Cómo se comporta cuando está enfermo/a?', opts: ['Solo quiere dormir', 'Se pone mimoso/a', 'Sigue haciendo cosas', 'Se queja en broma'] },
 
-            // Aventuras y planes (12)
+            // Aventuras y planes (25)
             { cat: 'planes', catLabel: 'Aventuras', q: '¿Cuál sería su cita ideal de fin de semana?', opts: ['Café y charla larga', 'Picnic al aire libre', 'Cine y cena', 'Caminata al atardecer'] },
             { cat: 'planes', catLabel: 'Aventuras', q: '¿Qué viaje soñado elegiría primero?', opts: ['Playa tranquila', 'Montaña y cabaña', 'Ciudad histórica', 'Parque de diversiones'] },
             { cat: 'planes', catLabel: 'Aventuras', q: '¿Qué plan improvisa sin pensarlo dos veces?', opts: ['Salir por helado', 'Ver una película', 'Paseo en la noche', 'Ir a comer algo nuevo'] },
@@ -545,8 +606,21 @@
             { cat: 'planes', catLabel: 'Aventuras', q: '¿Qué haría si se pone a llover en medio de un paseo?', opts: ['Correr y reírse', 'Entrar a un café', 'Tomar fotos de la lluvia', 'Volver a casa a ver pelis'] },
             { cat: 'planes', catLabel: 'Aventuras', q: '¿Qué tipo de evento disfrutaría más?', opts: ['Concierto', 'Feria o mercado', 'Teatro o museo', 'Mirador nocturno'] },
             { cat: 'planes', catLabel: 'Aventuras', q: '¿Qué souvenir guardaría de un viaje juntos?', opts: ['Un boleto o ticket', 'Una carta o nota', 'Un imán o llavero', 'Muchas fotos'] },
+            { cat: 'planes', catLabel: 'Aventuras', q: '¿En qué transporte disfrutaría más un viaje largo?', opts: ['Auto con música', 'Avión', 'Tren con vista al paisaje', 'Bus nocturno'] },
+            { cat: 'planes', catLabel: 'Aventuras', q: '¿Qué haría primero al llegar a un hotel nuevo?', opts: ['Probar la cama', 'Asomarse por la ventana', 'Desempacar todo', 'Explorar los alrededores'] },
+            { cat: 'planes', catLabel: 'Aventuras', q: '¿Cuál sería una cita creativa en casa?', opts: ['Noche de juegos de mesa', 'Maratón de películas', 'Hacer pizza casera', 'Armar un rompecabezas'] },
+            { cat: 'planes', catLabel: 'Aventuras', q: '¿Qué paisaje le parece más romántico?', opts: ['Atardecer en la playa', 'Cielo lleno de estrellas', 'Ciudad iluminada de noche', 'Bosque con neblina'] },
+            { cat: 'planes', catLabel: 'Aventuras', q: '¿Cómo suele empacar para un viaje?', opts: ['Días antes con lista', 'La noche anterior', 'Lleva cosas de más', 'Lleva lo justo y necesario'] },
+            { cat: 'planes', catLabel: 'Aventuras', q: '¿Qué plan prefiere un viernes por la noche?', opts: ['Salir a cenar', 'Quedarse en pijama', 'Ir por un postre', 'Pasear en auto/caminar'] },
+            { cat: 'planes', catLabel: 'Aventuras', q: '¿Qué tipo de museo o lugar cultural visitaría?', opts: ['Arte y pintura', 'Historia antigua', 'Ciencia o planetario', 'Jardín botánico'] },
+            { cat: 'planes', catLabel: 'Aventuras', q: '¿Si fueran de campamento, qué sería su rol?', opts: ['Encargado/a de la comida', 'Armar la carpa', 'Poner la música', 'Tomar fotos del cielo'] },
+            { cat: 'planes', catLabel: 'Aventuras', q: '¿Qué continente o región le da más curiosidad visitar?', opts: ['Europa', 'Asia (Japón/Corea)', 'Sudamérica', 'Norteamérica'] },
+            { cat: 'planes', catLabel: 'Aventuras', q: '¿Qué prefiere hacer en una librería o feria del libro?', opts: ['Buscar novelas/poesía', 'Mirar portadas bonitas', 'Comprar papelería', 'Tomar café cerca'] },
+            { cat: 'planes', catLabel: 'Aventuras', q: '¿Qué clase o taller tomaría junto a su pareja?', opts: ['Cerámica o pintura', 'Cocina o repostería', 'Baile', 'Fotografía'] },
+            { cat: 'planes', catLabel: 'Aventuras', q: '¿Cómo celebraría un aniversario especial?', opts: ['Escapada de fin de semana', 'Cena elegante', 'Picnic con cartas escritas', 'Recrear la primera cita'] },
+            { cat: 'planes', catLabel: 'Aventuras', q: '¿Qué tipo de parque o plaza prefiere visitar?', opts: ['Con lagos y árboles', 'Con feria y comida', 'Con vista al mar', 'Tranquilo para leer'] },
 
-            // Gustos y curiosidades (13)
+            // Gustos y curiosidades (25)
             { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué tipo de regalo le llega más al corazón?', opts: ['Una carta o poema escrito', 'Algo hecho a mano', 'Una salida sorpresa', 'Un detalle útil'] },
             { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué mascota derretiría su corazón al instante?', opts: ['Una gatita blanca peludita', 'Un perrito juguetón', 'Un conejo', 'Todos los animales'] },
             { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué sabor de postre elegiría casi siempre?', opts: ['Chocolate', 'Vainilla o tres leches', 'Fresa o frutos rojos', 'Limón o maracuyá'] },
@@ -560,8 +634,20 @@
             { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué estación del año es su favorita?', opts: ['Primavera', 'Verano', 'Otoño', 'Invierno'] },
             { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué hobby disfruta o le gustaría aprender?', opts: ['Escribir poesía o cuentos', 'Pintar o dibujar', 'Cocinar postres', 'Fotografía'] },
             { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué cosa pequeña le da paz al instante?', opts: ['Acariciar a un gato', 'Escuchar lluvia', 'Un abrazo largo', 'Música tranquila'] },
+            { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué fruta nunca se cansa de comer?', opts: ['Fresa', 'Mango', 'Uva', 'Sandía'] },
+            { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué sabor de helado pide en una heladería?', opts: ['Vainilla o cookies', 'Chocolate', 'Fresa o mora', 'Menta o pistacho'] },
+            { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué tipo de flor le parece más bonita?', opts: ['Tulipanes', 'Girasoles', 'Rosas', 'Margaritas'] },
+            { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué snack elige para ver una película?', opts: ['Palomitas dulces/saladas', 'Papas fritas', 'Chocolates o gomitas', 'Nachos con queso'] },
+            { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué tipo de humor le da más risa?', opts: ['Memes absurdos', 'Ironía o sarcasmo suave', 'Chistes espontáneos', 'Anécdotas reales'] },
+            { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué criatura mítica o de fantasía le gusta más?', opts: ['Dragón', 'Sirena', 'Fénix', 'Hada'] },
+            { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué bebida caliente prefiere en días fríos?', opts: ['Chocolate caliente', 'Café con leche', 'Té de frutas/manzanilla', 'Capuchino'] },
+            { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué instrumento musical le suena más lindo?', opts: ['Piano', 'Guitarra acústica', 'Violín', 'Ukelele'] },
+            { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué prefiere en una serie?', opts: ['Capítulos cortos y divertidos', 'Drama que atrape', 'Misterio con giros', 'Mini-serie de una temporada'] },
+            { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué objeto de papelería le gusta más?', opts: ['Cuadernos bonitos', 'Plumas o marcadores pastel', 'Stickers', 'Notas adhesivas'] },
+            { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué juego clásico prefiere?', opts: ['Uno / cartas', 'Monopoly', 'Jenga', 'Adivinar palabras'] },
+            { cat: 'gustos', catLabel: 'Gustos', q: '¿Qué momento del cielo disfruta más fotografiar?', opts: ['Atardecer rosado/azul', 'Luna llena', 'Nubes con formas', 'Arcoíris'] },
 
-            // Modo Profundo (12)
+            // Modo Profundo (25)
             { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Cuál es su lenguaje del amor principal?', opts: ['Palabras de afirmación', 'Tiempo de calidad', 'Contacto físico', 'Detalles / actos de servicio'] },
             { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué es lo que más valora en una relación?', opts: ['La honestidad y respeto', 'El cariño y ternura', 'La comunicación', 'La lealtad y apoyo'] },
             { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué necesita cuando tiene un mal día?', opts: ['Que lo/la escuchen', 'Un abrazo sin preguntas', 'Un consejo sincero', 'Reírse y distraerse'] },
@@ -573,7 +659,20 @@
             { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué le gustaría que la otra persona nunca deje de hacer?', opts: ['Ser detallista', 'Hablar con sinceridad', 'Hacer reír', 'Demostrar cariño a diario'] },
             { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué cualidad admira más en su pareja?', opts: ['Su corazón y ternura', 'Su paciencia', 'Su sentido del humor', 'Su forma de esforzarse'] },
             { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué tipo de recuerdo quiere construir este año?', opts: ['Más viajes y salidas', 'Más calma y risas', 'Superar metas juntos', 'Escribir nuestra historia'] },
-            { cat: 'profundo', catLabel: 'Modo Profundo', q: 'Si pudiera resumir lo que busca en alguien especial, sería:', opts: ['Paz y amor sincero', 'Aventura y risa', 'Complicidad total', 'Un hogar en una persona'] }
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: 'Si pudiera resumir lo que busca en alguien especial, sería:', opts: ['Paz y amor sincero', 'Aventura y risa', 'Complicidad total', 'Un hogar en una persona'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué suele hacer cuando se siente abrumado/a?', opts: ['Guardar silencio', 'Escribir lo que siente', 'Buscar a alguien de confianza', 'Dormir o descansar'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué le cuesta más decir en voz alta?', opts: ['Te extraño', 'Necesito ayuda', 'Lo siento', 'Me dolió esto'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Cómo define la confianza en pareja?', opts: ['Poder ser uno mismo', 'No tener secretos importantes', 'Saber que el otro te cuida', 'Respetar los espacios'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué logro personal le haría sentir más orgulloso/a?', opts: ['Superar un miedo', 'Alcanzar una meta laboral/estudio', 'Tener paz mental', 'Formar un hogar bonito'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué consejo le daría a su versión de hace 5 años?', opts: ['Confía más en ti', 'No te apures tanto', 'Cuida tu corazón', 'Disfruta más el presente'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué le hace confiar rápido en alguien?', opts: ['Su mirada y calma', 'Que cumpla lo que promete', 'Cómo trata a los demás', 'Su sinceridad desde el inicio'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué significa la palabra "hogar" para ti?', opts: ['Un lugar tranquilo', 'Estar con quien amas', 'Sentirse a salvo y en paz', 'Risas y cariño'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué emoción le cuesta más esconder?', opts: ['La alegría', 'La tristeza', 'Los celos o molestia', 'El nerviosismo'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Cómo sabe que una amistad o amor es de verdad?', opts: ['En los momentos difíciles', 'Por la lealtad', 'Porque suma tranquilidad', 'Por el apoyo constante'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué valor nunca negociaría en su vida?', opts: ['El respeto', 'La familia', 'La honestidad', 'La libertad'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué lo/la inspira a ser mejor persona cada día?', opts: ['El amor hacia alguien especial', 'Sus propios sueños', 'Aprender de sus errores', 'Su familia y futuro'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué gesto de perdón valora más?', opts: ['Una disculpa sincera', 'Un cambio real en los actos', 'Que escuchen cómo me sentí', 'Tiempo y paciencia'] },
+            { cat: 'profundo', catLabel: 'Modo Profundo', q: '¿Qué es lo que más agradece de tenernos en su vida?', opts: ['La compañía y cariño', 'Las risas diarias', 'Poder hablar de todo', 'Sentirse elegido/a'] }
         ];
 
         const SYNC_BANK = [
@@ -596,7 +695,87 @@
             { q: 'Mascota para adoptar', opts: ['Gatito esponjoso', 'Perrito pequeño', 'Perrito grande', 'Hámster'] },
             { q: 'Comida para una cita', opts: ['Pizza', 'Pasta', 'Hamburguesa', 'Sushi'] },
             { q: 'Actividad de domingo', opts: ['Descansar en casa', 'Salir a caminar', 'Ir por café', 'Cocinar juntos'] },
-            { q: 'Algo que no puede faltar', opts: ['Respeto', 'Risas', 'Cariño', 'Comunicación'] }
+            { q: 'Algo que no puede faltar', opts: ['Respeto', 'Risas', 'Cariño', 'Comunicación'] },
+            { q: 'Sabor de helado clásico', opts: ['Vainilla', 'Chocolate', 'Fresa', 'Menta'] },
+            { q: 'Flor favorita', opts: ['Tulipán', 'Girasol', 'Rosa', 'Margarita'] },
+            { q: 'País para conocer', opts: ['Japón', 'Italia', 'Francia', 'Corea del Sur'] },
+            { q: 'Fruta más rica', opts: ['Fresa', 'Mango', 'Sandía', 'Uva'] },
+            { q: 'Snack de cine', opts: ['Palomitas', 'Nachos', 'Gomitas', 'Chocolate'] },
+            { q: 'Instrumento musical', opts: ['Piano', 'Guitarra', 'Violín', 'Ukelele'] },
+            { q: 'Clima ideal', opts: ['Frío suave', 'Templado', 'Lluvioso', 'Soleado'] },
+            { q: 'Tipo de foto favorita', opts: ['Selfie', 'Al atardecer', 'Natural sin posar', 'Con mascotas'] },
+            { q: 'Desayuno perfecto', opts: ['Panqueques', 'Tostadas con palta', 'Huevos revueltos', 'Fruta y yogur'] },
+            { q: 'Bebida fría', opts: ['Té helado', 'Limonada', 'Jugo de naranja', 'Frappé'] },
+            { q: 'Un aroma agradable', opts: ['Vainilla', 'Lluvia', 'Café', 'Lavanda'] },
+            { q: 'Aventura al aire libre', opts: ['Picnic', 'Campamento', 'Paseo en bici', 'Senderismo'] },
+            { q: 'Juego de mesa', opts: ['UNO', 'Monopoly', 'Jenga', 'Ajedrez'] },
+            { q: 'Elemento de la naturaleza', opts: ['Agua', 'Fuego', 'Aire', 'Tierra'] },
+            { q: 'Cielo favorito', opts: ['Azul despejado', 'Estrellado', 'Atardecer rosa', 'Nublado'] },
+            { q: 'Sabor de pastel', opts: ['Tres leches', 'Chocolate', 'Red velvet', 'Limón'] },
+            { q: 'Plan de cumpleaños', opts: ['Cena romántica', 'Viaje corto', 'Reunión íntima', 'Día de spa/relax'] },
+            { q: 'Prenda más cómoda', opts: ['Sudadera grande', 'Pijama suave', 'Camiseta holgada', 'Medias gruesas'] },
+            { q: 'Transporte para viajar', opts: ['Avión', 'Auto', 'Tren', 'Barco'] },
+            { q: 'Parte del día para leer', opts: ['Mañana', 'Tarde', 'Antes de dormir', 'Cualquier hora'] },
+            { q: 'Estilo de cafetería', opts: ['Acogedora y vintage', 'Minimalista y clara', 'Con jardín', 'Con libros y gatos'] },
+            { q: 'Forma de pedir perdón', opts: ['Carta sincera', 'En persona', 'Con un abrazo', 'Con un detalle'] },
+            { q: 'Tipo de abrazo', opts: ['Largo y fuerte', 'Por la espalda', 'Sorpresa', 'Acostados'] },
+            { q: 'Palabra que da calma', opts: ['Tranquilo/a', 'Aquí estoy', 'Te quiero', 'Vamos a poder'] },
+            { q: 'Animal marino', opts: ['Delfín', 'Ballena', 'Tortuga', 'Caballito de mar'] },
+            { q: 'Insecto bonito', opts: ['Mariposa', 'Mariquita', 'Luciérnaga', 'Abeja'] },
+            { q: 'Árbol favorito', opts: ['Cerezos en flor', 'Pino', 'Palmera', 'Sauce llorón'] },
+            { q: 'Objeto de nostalgia', opts: ['Fotos impresas', 'Cartas viejas', 'Un peluche', 'Una canción'] },
+            { q: 'Pasatiempo creativo', opts: ['Escribir poemas', 'Pintar', 'Fotografía', 'Manualidades'] },
+            { q: 'Comida casera', opts: ['Sopa calentita', 'Arroz con pollo', 'Lasaña', 'Ensalada fresca'] },
+            { q: 'Risa contagiosa', opts: ['Risa silenciosa', 'Carcajada fuerte', 'Risa nerviosa', 'Sonrisa cómplice'] },
+            { q: 'Detalle inesperado', opts: ['Nota en el bolsillo', 'Mensaje largo', 'Dulce favorito', 'Foto bonita'] },
+            { q: 'Película animada', opts: ['Toy Story', 'Up', 'Coco', 'Mi vecino Totoro'] },
+            { q: 'Día de la semana', opts: ['Viernes', 'Sábado', 'Domingo', 'Lunes'] },
+            { q: 'Lugar en casa', opts: ['La cama', 'El sillón', 'La ventana', 'La cocina'] },
+            { q: 'Textura favorita', opts: ['Suave como peluche', 'Algodón', 'Seda', 'Lana'] },
+            { q: 'Sonido relajante', opts: ['Lluvia', 'Olas del mar', 'Ronroneo de gato', 'Piano suave'] },
+            { q: 'Tipo de cuento', opts: ['Fantasía', 'Amor', 'Misterio', 'Reflexión'] },
+            { q: 'Sabor de galleta', opts: ['Chispas de chocolate', 'Avena', 'Vainilla', 'Mantequilla'] },
+            { q: 'Accesorio favorito', opts: ['Anillo', 'Collar', 'Reloj', 'Pulsera'] },
+            { q: 'Gesto de cariño', opts: ['Tomar la mano', 'Beso en la frente', 'Acariciar el pelo', 'Mirada fija'] },
+            { q: 'Bebida de mañana', opts: ['Café negro', 'Café con leche', 'Té', 'Jugo'] },
+            { q: 'Actividad nocturna', opts: ['Ver estrellas', 'Ver una serie', 'Escribir diario', 'Escuchar radio/música'] },
+            { q: 'Deporte tranquilo', opts: ['Caminar', 'Nadar', 'Yoga', 'Bicicleta'] },
+            { q: 'Ciudad de ensueño', opts: ['París', 'Kioto', 'Venecia', 'Praga'] },
+            { q: 'Tipo de vacaciones', opts: ['Relax total', 'Conocer cultura', 'Aventura', 'Gastronomía'] },
+            { q: 'Frase de película', opts: ['Te amo', 'Hasta el infinito', 'Siempre', 'Ohana'] },
+            { q: 'Pájaro favorito', opts: ['Búho', 'Colibrí', 'Paloma', 'Cisne'] },
+            { q: 'Flor en el pelo', opts: ['Margarita', 'Rosa', 'Lavanda', 'Jazmín'] },
+            { q: 'Objeto de cielo', opts: ['Luna', 'Sol', 'Estrella fugaz', 'Arcoíris'] },
+            { q: 'Tipo de mensaje', opts: ['Buenos días', 'Buenas noches', 'Ya llegué', 'Pensé en ti'] },
+            { q: 'Color de uñas / detalle', opts: ['Azul cielo', 'Blanco lechoso', 'Rosa pastel', 'Transparente'] },
+            { q: 'Hora favorita', opts: ['6:00 AM', '5:00 PM', '8:00 PM', '11:00 PM'] },
+            { q: 'Plato rápido', opts: ['Sandwich', 'Tacos', 'Pasta', 'Ensalada'] },
+            { q: 'Salsa favorita', opts: ['Queso', 'Tomate', 'Pesto', 'Agridulce'] },
+            { q: 'Tipo de pan', opts: ['Croissant', 'Pan francés', 'Integral', 'Pan dulce'] },
+            { q: 'Estampado lindo', opts: ['Flores', 'Cuadros', 'Estrellas', 'Corazones'] },
+            { q: 'Tema para charlar', opts: ['Sueños futuros', 'Infancia', 'Películas y libros', 'Anécdotas graciosas'] },
+            { q: 'Símbolo favorito', opts: ['Corazón', 'Estrella', 'Luna', 'Infinito'] },
+            { q: 'Aventura en agua', opts: ['Playa', 'Piscina', 'Lago', 'Cascada'] },
+            { q: 'Regalo tecnológico', opts: ['Audífonos', 'Cámara instantánea', 'Lámpara LED', 'Parlante'] },
+            { q: 'Momento nostálgico', opts: ['Primera charla', 'Primera risa', 'Primer abrazo', 'Primera foto'] },
+            { q: 'Superación personal', opts: ['Paciencia', 'Valentía', 'Disciplina', 'Calma'] },
+            { q: 'Forma de celebrar', opts: ['Brindis', 'Abrazos', 'Postre', 'Foto del recuerdo'] },
+            { q: 'Material de arte', opts: ['Acuarela', 'Lápices de color', 'Óleo', 'Tinta'] },
+            { q: 'Sabor de caramelo', opts: ['Fresa', 'Menta', 'Limón', 'Caramelo suave'] },
+            { q: 'Tipo de luz', opts: ['Velas', 'Atardecer', 'Neón suave', 'Luz de luna'] },
+            { q: 'Criatura tierna', opts: ['Gatito', 'Cachorro', 'Pollito', 'Foca'] },
+            { q: 'Lugar de lectura', opts: ['Cafetería', 'Parque', 'Cama', 'Balcón'] },
+            { q: 'Cualidad en amigos', opts: ['Lealtad', 'Humor', 'Sinceridad', 'Apoyo'] },
+            { q: 'Canción ideal', opts: ['Lenta y linda', 'Alegre y movida', 'Nostálgica', 'Para cantar'] },
+            { q: 'Plan de lluvia', opts: ['Leer', 'Ver pelis', 'Dormir', 'Cocinar'] },
+            { q: 'Meta en pareja', opts: ['Viajar juntos', 'Vivir en paz', 'Aprender algo nuevo', 'Reír cada día'] },
+            { q: 'Tipo de zapato cómodo', opts: ['Tenis blancos', 'Pantuflas', 'Sandalias', 'Botines'] },
+            { q: 'Un deseo rápido', opts: ['Salud', 'Amor', 'Paz', 'Aventura'] },
+            { q: 'Estación de fotos', opts: ['Primavera', 'Verano', 'Otoño', 'Invierno'] },
+            { q: 'Recuerdo de infancia', opts: ['Jugar en la calle', 'Ver caricaturas', 'Cumpleaños', 'Viajes'] },
+            { q: 'Detalle de amor', opts: ['Escuchar', 'Cuidar', 'Apoyar', 'Sorprender'] },
+            { q: 'Bebida de fiesta', opts: ['Refresco', 'Jugo', 'Limonada con gas', 'Cóctel sin alcohol'] },
+            { q: 'Final perfecto', opts: ['Final feliz', 'Final abierto', 'Final sorpresa', 'Final poético'] }
         ];
 
         // ---- Audio / Háptica ----
@@ -657,9 +836,8 @@
             myName = nameInput;
             myRole = 'p1';
             currentRoomCode = generateCode();
-
-            const firstWord = pickRandomDrawWord('');
-            const firstSync = pickRandomSyncIndex(-1);
+            const firstWord = pickRandomDrawWord([]);
+            const firstSync = pickRandomSyncIndex([]);
             const initialData = {
                 code: currentRoomCode,
                 createdAt: Date.now(),
@@ -669,11 +847,13 @@
                     drawer: 'p1',
                     word: firstWord.word,
                     category: firstWord.cat,
+                    usedWords: firstWord.usedWords,
                     strokes: '[]',
                     feedback: ''
                 },
                 sync: {
-                    index: firstSync,
+                    index: firstSync.index,
+                    usedIndices: firstSync.usedIndices,
                     p1Answer: null,
                     p2Answer: null
                 },
@@ -694,12 +874,11 @@
         function joinRoom() {
             if (!db) return showError('Firebase no está conectado.');
             const nameInput = document.getElementById('input-player-name').value.trim();
-            const codeInput = document.getElementById('input-room-code').value.trim().toUpperCase();
             if (!nameInput) return showError('Escribe tu nombre primero.');
-            if (codeInput.length !== 4) return showError('El código debe tener 4 letras o números.');
+            if (!invitedRoomCode) return showError('Abre un enlace de invitación válido.');
 
             myName = nameInput;
-            currentRoomCode = codeInput;
+            currentRoomCode = invitedRoomCode;
             roomRef = db.ref('duelo_rooms/' + currentRoomCode);
 
             roomRef.once('value').then(function(snap) {
@@ -731,8 +910,7 @@
             document.getElementById('view-room').classList.remove('hidden');
             document.getElementById('btn-leave').classList.remove('hidden');
             document.getElementById('reaction-bar').classList.remove('hidden');
-            document.getElementById('display-room-code').textContent = currentRoomCode;
-            document.getElementById('room-subtitle').textContent = 'Sala ' + currentRoomCode;
+            document.getElementById('room-subtitle').textContent = 'En vivo';
             playBeep(620, 0.1);
             vibe(20);
         }
@@ -752,17 +930,6 @@
             document.getElementById('room-subtitle').textContent = 'Online en tiempo real';
         }
 
-        function copyRoomCode() {
-            if (!currentRoomCode) return;
-            const temp = document.createElement('textarea');
-            temp.value = currentRoomCode;
-            document.body.appendChild(temp);
-            temp.select();
-            try { document.execCommand('copy'); } catch (e) {}
-            document.body.removeChild(temp);
-            playBeep(700, 0.06);
-        }
-
         function copyRoomLink() {
             if (!currentRoomCode) return;
             const baseUrl = window.location.origin + window.location.pathname;
@@ -777,7 +944,7 @@
             const btn = document.getElementById('btn-copy-link');
             if (btn) {
                 const orig = btn.textContent;
-                btn.textContent = '¡Enlace copiado!';
+                btn.textContent = '¡Copiado!';
                 setTimeout(function() { btn.textContent = orig; }, 1800);
             }
             playBeep(760, 0.08);
@@ -790,8 +957,13 @@
                 const params = new URLSearchParams(window.location.search);
                 const roomParam = (params.get('room') || '').trim().toUpperCase();
                 if (roomParam.length === 4) {
-                    const codeInput = document.getElementById('input-room-code');
-                    if (codeInput) codeInput.value = roomParam;
+                    invitedRoomCode = roomParam;
+                    const joinBtn = document.getElementById('btn-join-link');
+                    const createBtn = document.getElementById('btn-create-room');
+                    const subtitle = document.getElementById('entry-subtitle');
+                    if (joinBtn) joinBtn.classList.remove('hidden');
+                    if (createBtn) createBtn.classList.add('hidden');
+                    if (subtitle) subtitle.textContent = 'Te invitaron a una sala. Escribe tu nombre y únete.';
                     const nameInput = document.getElementById('input-player-name');
                     if (nameInput) nameInput.focus();
                 }
@@ -847,7 +1019,7 @@
             document.getElementById('score-p2-val').textContent = p2.score || 0;
 
             const lobbyStatus = document.getElementById('lobby-status');
-            lobbyStatus.textContent = roomData.p2 ? '¡Ambos conectados! Elijan un juego.' : 'Comparte el código ' + currentRoomCode + ' para que se una la otra persona.';
+            lobbyStatus.textContent = roomData.p2 ? '¡Ambos conectados! Elijan un juego.' : 'Toca "Copiar enlace" y compártelo para que se una la otra persona.';
 
             const view = roomData.view || 'lobby';
             document.getElementById('subview-lobby').classList.toggle('hidden', view !== 'lobby');
@@ -871,19 +1043,23 @@
             if (game === 'test') {
                 patchRoom({ view: 'test', 'test/phase': 'setup' });
             } else if (game === 'sync') {
-                const randSyncIdx = pickRandomSyncIndex(roomData && roomData.sync ? roomData.sync.index : -1);
+                const used = (roomData && roomData.sync && roomData.sync.usedIndices) ? roomData.sync.usedIndices : [];
+                const nextSync = pickRandomSyncIndex(used);
                 patchRoom({
                     view: 'sync',
-                    'sync/index': randSyncIdx,
+                    'sync/index': nextSync.index,
+                    'sync/usedIndices': nextSync.usedIndices,
                     'sync/p1Answer': null,
                     'sync/p2Answer': null
                 });
             } else {
-                const randWord = pickRandomDrawWord(roomData && roomData.draw ? roomData.draw.word : '');
+                const usedW = (roomData && roomData.draw && roomData.draw.usedWords) ? roomData.draw.usedWords : [];
+                const nextWord = pickRandomDrawWord(usedW);
                 patchRoom({
                     view: 'draw',
-                    'draw/word': randWord.word,
-                    'draw/category': randWord.cat,
+                    'draw/word': nextWord.word,
+                    'draw/category': nextWord.cat,
+                    'draw/usedWords': nextWord.usedWords,
                     'draw/strokes': '[]',
                     'draw/feedback': ''
                 });
@@ -1014,13 +1190,14 @@
         }
 
         function changeDrawWord() {
-            const currentWord = (roomData && roomData.draw) ? roomData.draw.word : '';
-            const w = pickRandomDrawWord(currentWord);
+            const usedW = (roomData && roomData.draw && roomData.draw.usedWords) ? roomData.draw.usedWords : [];
+            const w = pickRandomDrawWord(usedW);
             localStrokes = [];
             redrawAllStrokes();
             patchRoom({
                 'draw/word': w.word,
                 'draw/category': w.cat,
+                'draw/usedWords': w.usedWords,
                 'draw/strokes': '[]',
                 'draw/feedback': 'Nueva palabra al azar.'
             });
@@ -1037,12 +1214,14 @@
 
             if (guess === target) {
                 const nextDrawer = roomData.draw.drawer === 'p1' ? 'p2' : 'p1';
-                const nextWord = pickRandomDrawWord(roomData.draw.word);
+                const usedW = (roomData.draw && roomData.draw.usedWords) ? roomData.draw.usedWords : [roomData.draw.word];
+                const nextWord = pickRandomDrawWord(usedW);
                 const myScore = ((roomData[myRole] && roomData[myRole].score) || 0) + 10;
                 const updates = {
                     'draw/drawer': nextDrawer,
                     'draw/word': nextWord.word,
                     'draw/category': nextWord.cat,
+                    'draw/usedWords': nextWord.usedWords,
                     'draw/strokes': '[]',
                     'draw/feedback': '¡Acertaron "' + roomData.draw.word + '"! +10 pts. ¡Cambio de turno!'
                 };
@@ -1090,12 +1269,7 @@
             const pool = setupCategory === 'all'
                 ? shuffleArray(TEST_BANK)
                 : shuffleArray(TEST_BANK.filter(function(item) { return item.cat === setupCategory; }));
-            let selected = pool.slice();
-            if (setupRounds > selected.length) {
-                const rest = shuffleArray(TEST_BANK.filter(function(item) { return item.cat !== setupCategory; }));
-                selected = selected.concat(rest);
-            }
-            const shuffled = selected.slice(0, setupRounds).map(function(item) {
+            const shuffled = pool.map(function(item) {
                 return {
                     cat: item.cat,
                     catLabel: item.catLabel,
@@ -1325,9 +1499,11 @@
         }
 
         function nextSyncRound() {
-            const currentIdx = (roomData && roomData.sync) ? roomData.sync.index : -1;
+            const used = (roomData && roomData.sync && roomData.sync.usedIndices) ? roomData.sync.usedIndices : [];
+            const nextSync = pickRandomSyncIndex(used);
             patchRoom({
-                'sync/index': pickRandomSyncIndex(currentIdx),
+                'sync/index': nextSync.index,
+                'sync/usedIndices': nextSync.usedIndices,
                 'sync/p1Answer': null,
                 'sync/p2Answer': null
             });
