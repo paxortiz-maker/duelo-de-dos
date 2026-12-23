@@ -169,6 +169,7 @@
                 <div class="text-center px-2">
                     <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Código</div>
                     <button onclick="copyRoomCode()" id="display-room-code" class="font-mono text-sm font-extrabold tracking-widest text-blue-600 bg-white px-2.5 py-1 rounded-lg border border-blue-200 active:scale-95 transition">----</button>
+                    <button onclick="copyRoomLink()" id="btn-copy-link" class="block mx-auto mt-1 text-[10px] font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-full active:scale-95 transition whitespace-nowrap">🔗 Copiar enlace</button>
                 </div>
                 <div class="flex-1 text-center bg-purple-50/90 border border-purple-100 rounded-xl py-2 px-1">
                     <div id="score-p2-name" class="text-[11px] font-bold text-purple-700 truncate">Esperando...</div>
@@ -386,19 +387,6 @@
         <button onclick="sendReaction('😂')" class="text-xl hover:scale-125 active:scale-90 transition p-1">😂</button>
         <button onclick="sendReaction('😮')" class="text-xl hover:scale-125 active:scale-90 transition p-1">😮</button>
         <button onclick="sendReaction('😢')" class="text-xl hover:scale-125 active:scale-90 transition p-1">😢</button>
-    </div>
-            </section>
-        </div>
-    </div>
-
-    <!-- Barra flotante de reacciones (SIN emoji de carta con corazón) -->
-    <div id="reaction-bar" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40 glass-card rounded-full px-3 py-1.5 flex items-center gap-2 shadow-lg">
-        <button onclick="sendReaction('❤️')" class="text-xl hover:scale-125 active:scale-90 transition p-1">❤️</button>
-        <button onclick="sendReaction('😂')" class="text-xl hover:scale-125 active:scale-90 transition p-1">😂</button>
-        <button onclick="sendReaction('🐾')" class="text-xl hover:scale-125 active:scale-90 transition p-1">🐾</button>
-        <button onclick="sendReaction('✨')" class="text-xl hover:scale-125 active:scale-90 transition p-1">✨</button>
-        <button onclick="sendReaction('🥺')" class="text-xl hover:scale-125 active:scale-90 transition p-1">🥺</button>
-        <button onclick="sendReaction('🔥')" class="text-xl hover:scale-125 active:scale-90 transition p-1">🔥</button>
     </div>
 
     <!-- Modal: Crear pregunta propia -->
@@ -774,6 +762,41 @@
             document.body.removeChild(temp);
             playBeep(700, 0.06);
         }
+
+        function copyRoomLink() {
+            if (!currentRoomCode) return;
+            const baseUrl = window.location.origin + window.location.pathname;
+            const shareUrl = baseUrl + '?room=' + currentRoomCode;
+            const temp = document.createElement('textarea');
+            temp.value = shareUrl;
+            document.body.appendChild(temp);
+            temp.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(temp);
+
+            const btn = document.getElementById('btn-copy-link');
+            if (btn) {
+                const orig = btn.textContent;
+                btn.textContent = '¡Enlace copiado!';
+                setTimeout(function() { btn.textContent = orig; }, 1800);
+            }
+            playBeep(760, 0.08);
+            vibe(15);
+        }
+
+        // Detectar ?room=CODIGO al abrir el enlace compartido
+        window.addEventListener('DOMContentLoaded', function() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const roomParam = (params.get('room') || '').trim().toUpperCase();
+                if (roomParam.length === 4) {
+                    const codeInput = document.getElementById('input-room-code');
+                    if (codeInput) codeInput.value = roomParam;
+                    const nameInput = document.getElementById('input-player-name');
+                    if (nameInput) nameInput.focus();
+                }
+            } catch (e) {}
+        });
 
         // ---- Escuchar sala en tiempo real ----
         function listenRoom() {
